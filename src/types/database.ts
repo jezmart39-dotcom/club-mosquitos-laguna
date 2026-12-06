@@ -109,11 +109,13 @@ export interface Ticket {
   purchased_at: string;
 }
 
+type TableRow<T> = { [K in keyof T]: T[K] };
+
 export interface Database {
   public: {
     Tables: {
       profiles: {
-        Row: Profile;
+        Row: TableRow<Profile>;
         Insert: {
           id: string;
           email: string;
@@ -133,7 +135,7 @@ export interface Database {
         Relationships: [];
       };
       matches: {
-        Row: Match;
+        Row: TableRow<Match>;
         Insert: {
           id?: string;
           matchday?: number | null;
@@ -173,7 +175,7 @@ export interface Database {
         Relationships: [];
       };
       standings: {
-        Row: Standing;
+        Row: TableRow<Standing>;
         Insert: {
           id?: string;
           position: number;
@@ -201,7 +203,7 @@ export interface Database {
         Relationships: [];
       };
       players: {
-        Row: Player;
+        Row: TableRow<Player>;
         Insert: {
           id?: string;
           name: string;
@@ -225,7 +227,7 @@ export interface Database {
         Relationships: [];
       };
       gallery_photos: {
-        Row: GalleryPhoto;
+        Row: TableRow<GalleryPhoto>;
         Insert: {
           id?: string;
           image_url: string;
@@ -243,7 +245,7 @@ export interface Database {
         Relationships: [];
       };
       subscriptions: {
-        Row: Subscription;
+        Row: TableRow<Subscription>;
         Insert: {
           id?: string;
           user_id: string;
@@ -285,7 +287,7 @@ export interface Database {
         ];
       };
       tickets: {
-        Row: Ticket;
+        Row: TableRow<Ticket>;
         Insert: {
           id?: string;
           user_id: string;

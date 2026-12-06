@@ -1,0 +1,477 @@
+"use client";
+
+import { useEffect, useId, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Calendar, History, MapPin, Search, X } from "lucide-react";
+import { ClubCrest } from "@/components/ui/ClubCrest";
+import { cn } from "@/lib/utils";
+import type { Match } from "@/types/database";
+
+interface MatchesBoardProps {
+  upcomingMatch: Match | null;
+  previousMatches: Match[];
+}
+
+interface CountdownParts {
+  days: string;
+  hours: string;
+  minutes: string;
+  seconds: string;
+}
+
+type MatchOutcome = "Victoria" | "Empate" | "Derrota";
+
+function padTwo(value: number): string {
+  return String(Math.max(0, value)).padStart(2, "0");
+}
+
+function computeCountdown(targetIso: string): CountdownParts {
+  const diffMs = Math.max(0, new Date(targetIso).getTime() - Date.now());
+  const totalSeconds = Math.floor(diffMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  return {
+    days: padTwo(days),
+    hours: padTwo(hours),
+    minutes: padTwo(minutes),
+    seconds: padTwo(seconds),
+  };
+}
+
+function formatMatchDate(iso: string): string {
+  try {
+    const date = new Date(iso);
+    const formattedDate = new Intl.DateTimeFormat("es-MX", {
+      weekday: "long",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "America/Mexico_City",
+    }).format(date);
+    const formattedTime = new Intl.DateTimeFormat("es-MX", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "America/Mexico_City",
+    }).format(date);
+    return `${formattedDate.charAt(0).toUpperCase()}${formattedDate.slice(1)} • ${formattedTime} HRS`;
+  } catch {
+    return iso;
+  }
+}
+
+function formatShortDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("es-MX", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "America/Mexico_City",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+function getOutcome(match: Match): MatchOutcome {
+  const home = match.home_score ?? 0;
+  const away = match.away_score ?? 0;
+  const ourScore = match.is_home ? home : away;
+  const oppScore = match.is_home ? away : home;
+
+  if (ourScore > oppScore) return "Victoria";
+  if (ourScore < oppScore) return "Derrota";
+  return "Empate";
+}
+
+function getScorelineText(match: Match): string {
+  const home = match.home_score ?? 0;
+  const away = match.away_score ?? 0;
+  return match.is_home
+    ? `Mosquitos ${home} - ${away} ${match.opponent}`
+    : `${match.opponent} ${home} - ${away} Mosquitos`;
+}
+
+function getOutcomeBadgeClasses(outcome: MatchOutcome): string {
+  if (outcome === "Victoria") {
+    return "border-[#4ADE80]/30 bg-[#00A84F]/15 text-[#4ADE80]";
+  }
+  if (outcome === "Empate") {
+    return "border-amber-400/30 bg-amber-400/10 text-amber-300";
+  }
+  return "border-rose-400/30 bg-rose-500/10 text-rose-300";
+}
+
+function AnimatedDigit({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-xl border border-[#1E5631]/40 bg-[#07130C]/90 px-3 py-3.5 shadow-inner sm:px-4 sm:py-4">
+      <div className="relative h-9 overflow-hidden sm:h-11">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={value}
+            initial={{ y: 12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -12, opacity: 0 }}
+            transition={{ duration: 0.24, ease: "easeOut" }}
+            className="block text-2xl font-extrabold tracking-tight text-white tabular-nums sm:text-4xl"
+          >
+            {value}
+          </motion.span>
+        </AnimatePresence>
+      </div>
+      <span className="mt-1 text-[10px] font-semibold tracking-[0.16em] text-[#A3B8AC] uppercase">
+        {label}
+      </span>
+    </div>
+  );
+}
+
+export function MatchesBoard({
+  upcomingMatch,
+  previousMatches,
+}: MatchesBoardProps) {
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [countdown, setCountdown] = useState<CountdownParts>({
+    days: "--",
+    hours: "--",
+    minutes: "--",
+    seconds: "--",
+  });
+  const historyPopupId = useId();
+
+  useEffect(() => {
+    if (!upcomingMatch) return;
+
+    const update = () => {
+      setCountdown(computeCountdown(upcomingMatch.kickoff_at));
+    };
+
+    const rafId = requestAnimationFrame(update);
+    const timerId = window.setInterval(update, 1000);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.clearInterval(timerId);
+    };
+  }, [upcomingMatch]);
+
+  useEffect(() => {
+    if (!isHistoryOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsHistoryOpen(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isHistoryOpen]);
+
+  const homeTeamName = upcomingMatch?.is_home
+    ? "Mosquitos Laguna"
+    : (upcomingMatch?.opponent ?? "Rival");
+  const awayTeamName = upcomingMatch?.is_home
+    ? (upcomingMatch?.opponent ?? "Rival")
+    : "Mosquitos Laguna";
+
+  return (
+    <section
+      id="partidos"
+      className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
+    >
+      {/* Exterior click-away backdrop when the Previous Matches popup is open */}
+      <AnimatePresence>
+        {isHistoryOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={() => setIsHistoryOpen(false)}
+            aria-hidden="true"
+            className="fixed inset-0 z-30 bg-[#040B07]/65 backdrop-blur-[3px]"
+          />
+        )}
+      </AnimatePresence>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.55, ease: "easeOut" }}
+        className="mb-8"
+      >
+        <h2 className="font-old-english text-3xl text-white drop-shadow-[0_0_20px_rgba(0,168,79,0.28)] sm:text-4xl lg:text-[2.75rem]">
+          Partidos - Próximos Partidos
+        </h2>
+      </motion.div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[7fr_3fr]">
+        {/* Left column (70%): Upcoming Match OR Animated Previous Matches Pop-up */}
+        <div className={cn("relative", isHistoryOpen && "z-40")}>
+          <AnimatePresence mode="wait">
+            {isHistoryOpen ? (
+              <motion.div
+                key="history-popup"
+                id={historyPopupId}
+                role="dialog"
+                aria-modal="false"
+                aria-label="Historial completo de partidos anteriores"
+                initial={{ opacity: 0, y: 16, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 12, scale: 0.98 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="glass-card relative flex h-full flex-col justify-between rounded-2xl border-[#4ADE80]/40 p-6 shadow-[0_24px_64px_rgba(0,0,0,0.72),0_0_40px_rgba(0,168,79,0.16)] sm:p-7"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E5631]/40 pb-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#4ADE80]/30 bg-[#00A84F]/15 text-[#4ADE80]">
+                        <History className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <p className="text-[11px] font-bold tracking-[0.14em] text-[#4ADE80] uppercase">
+                          Historial Oficial
+                        </p>
+                        <h3 className="text-lg font-bold text-white">
+                          Resumen de Partidos Anteriores
+                        </h3>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsHistoryOpen(false)}
+                      aria-label="Cerrar historial y volver al próximo partido"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#1E5631]/60 bg-[#07130C] px-3.5 py-1.5 text-xs font-semibold text-[#A3B8AC] transition hover:border-[#4ADE80]/50 hover:text-white"
+                    >
+                      <span>Volver al Próximo Partido</span>
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <div className="custom-scrollbar mt-5 max-h-[340px] space-y-3 overflow-y-auto pr-1">
+                    {previousMatches.map((match, index) => {
+                      const outcome = getOutcome(match);
+                      return (
+                        <motion.article
+                          key={match.id}
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ duration: 0.25, delay: index * 0.05 }}
+                          className="rounded-xl border border-[#1E5631]/40 bg-[#07130C]/85 p-4 transition hover:border-[#4ADE80]/40"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold tracking-[0.12em] text-[#A3B8AC] uppercase">
+                              {match.matchday_label ??
+                                `JORNADA ${match.matchday ?? "-"}`}{" "}
+                              • {formatShortDate(match.kickoff_at)}
+                            </span>
+                            <span
+                              className={cn(
+                                "rounded-full border px-2.5 py-0.5 text-[11px] font-bold tracking-wider uppercase",
+                                getOutcomeBadgeClasses(outcome),
+                              )}
+                            >
+                              {outcome}
+                            </span>
+                          </div>
+
+                          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+                            <p className="text-base font-extrabold text-white sm:text-lg">
+                              {getScorelineText(match)}
+                            </p>
+                            <span className="inline-flex items-center gap-1 text-xs text-[#A3B8AC]">
+                              <MapPin
+                                className="h-3.5 w-3.5 text-[#4ADE80]"
+                                aria-hidden="true"
+                              />
+                              {match.stadium}
+                            </span>
+                          </div>
+
+                          {match.summary && (
+                            <p className="mt-2 text-xs leading-relaxed text-[#A3B8AC]">
+                              {match.summary}
+                            </p>
+                          )}
+                        </motion.article>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <p className="mt-4 text-center text-xs text-[#A3B8AC]">
+                  Haz clic fuera de esta ventana o nuevamente en{" "}
+                  <span className="font-semibold text-[#4ADE80]">
+                    Partidos Anteriores
+                  </span>{" "}
+                  para regresar.
+                </p>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="upcoming-match"
+                initial={{ opacity: 0, y: 16, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -12, scale: 0.98 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="glass-card relative overflow-hidden rounded-2xl p-6 shadow-[0_20px_50px_rgba(0,0,0,0.45)] sm:p-8"
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-24 left-1/2 h-52 w-80 -translate-x-1/2 rounded-full bg-[#00A84F]/15 blur-3xl"
+                />
+
+                {upcomingMatch ? (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="inline-flex items-center gap-2 rounded-full border border-[#4ADE80]/30 bg-[#00A84F]/15 px-3.5 py-1 text-[11px] font-bold tracking-[0.12em] text-[#4ADE80] uppercase">
+                        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                        {upcomingMatch.matchday_label ??
+                          `JORNADA ${upcomingMatch.matchday ?? "-"} • PRÓXIMO PARTIDO`}
+                      </span>
+                      <span className="text-xs font-medium text-[#A3B8AC]">
+                        {formatMatchDate(upcomingMatch.kickoff_at)}
+                      </span>
+                    </div>
+
+                    <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-4 text-center">
+                      <div className="flex flex-col items-center gap-2.5">
+                        {upcomingMatch.is_home ? (
+                          <ClubCrest size="lg" />
+                        ) : (
+                          <div className="flex h-20 w-20 items-center justify-center rounded-full border border-[#1E5631]/60 bg-[#07130C] text-xl font-extrabold text-[#A3B8AC]">
+                            {homeTeamName.slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                        <div>
+                          <p className="text-sm font-bold text-white sm:text-base">
+                            {homeTeamName}
+                          </p>
+                          <span className="text-[11px] font-bold tracking-[0.16em] text-[#4ADE80] uppercase">
+                            LOCAL
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col items-center gap-1 px-2">
+                        <span className="text-2xl font-black tracking-widest text-white sm:text-3xl">
+                          VS
+                        </span>
+                        <span className="max-w-[160px] text-[11px] leading-tight text-[#A3B8AC]">
+                          {upcomingMatch.stadium}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col items-center gap-2.5">
+                        {!upcomingMatch.is_home ? (
+                          <ClubCrest size="lg" />
+                        ) : (
+                          <div className="flex h-20 w-20 items-center justify-center rounded-full border border-[#1E5631]/60 bg-[#07130C] text-xl font-extrabold text-[#A3B8AC]">
+                            {awayTeamName.slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                        <div>
+                          <p className="text-sm font-bold text-white sm:text-base">
+                            {awayTeamName}
+                          </p>
+                          <span className="text-[11px] font-bold tracking-[0.16em] text-[#A3B8AC] uppercase">
+                            VISITANTE
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div
+                      aria-label="Cuenta regresiva para el próximo partido"
+                      className="mt-8 grid grid-cols-4 gap-2.5 sm:gap-4"
+                    >
+                      <AnimatedDigit value={countdown.days} label="DÍAS" />
+                      <AnimatedDigit value={countdown.hours} label="HORAS" />
+                      <AnimatedDigit value={countdown.minutes} label="MIN" />
+                      <AnimatedDigit value={countdown.seconds} label="SEG" />
+                    </div>
+                  </>
+                ) : (
+                  <p className="py-12 text-center text-sm text-[#A3B8AC]">
+                    No hay próximos partidos programados en este momento.
+                  </p>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Right column (30%): Previous Matches clickable panel */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.55, delay: 0.08, ease: "easeOut" }}
+          className={cn(
+            "glass-card relative flex flex-col justify-between rounded-2xl p-5 shadow-[0_20px_50px_rgba(0,0,0,0.4)]",
+            isHistoryOpen && "z-40 border-[#4ADE80]/50",
+          )}
+        >
+          <div>
+            <button
+              type="button"
+              aria-expanded={isHistoryOpen}
+              aria-controls={historyPopupId}
+              onClick={() => setIsHistoryOpen((prev) => !prev)}
+              className="group flex w-full items-center justify-between gap-2 rounded-xl text-left transition"
+            >
+              <h3 className="text-base font-bold text-white transition-colors group-hover:text-[#4ADE80]">
+                Partidos Anteriores
+              </h3>
+              <span className="rounded-full border border-[#1E5631]/60 bg-[#07130C] px-2.5 py-1 text-[10px] font-semibold tracking-wider text-[#4ADE80] uppercase transition group-hover:border-[#4ADE80]/60">
+                {isHistoryOpen ? "Cerrar" : "Clic = Pop-up"}
+              </span>
+            </button>
+
+            <div
+              onClick={() => setIsHistoryOpen((prev) => !prev)}
+              className="mt-4 cursor-pointer space-y-2.5"
+            >
+              {previousMatches.slice(0, 3).map((match) => {
+                const outcome = getOutcome(match);
+                return (
+                  <div
+                    key={match.id}
+                    className="group flex items-center justify-between gap-3 rounded-xl border border-[#1E5631]/40 bg-[#07130C]/85 px-3.5 py-3 transition hover:border-[#4ADE80]/45 hover:bg-[#0C1D14]"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold tracking-[0.12em] text-[#4ADE80] uppercase">
+                        {match.matchday_label ??
+                          `JORNADA ${match.matchday ?? "-"}`}{" "}
+                        • {outcome.toUpperCase()}
+                      </p>
+                      <p className="mt-0.5 truncate text-sm font-bold text-white">
+                        {getScorelineText(match)}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#A3B8AC]">
+                        {formatShortDate(match.kickoff_at)}
+                      </p>
+                    </div>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#1E5631]/60 bg-[#0C1D14] text-[#4ADE80] transition group-hover:border-[#4ADE80]/60 group-hover:bg-[#00A84F]/20">
+                      <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <p className="mt-4 text-[11px] leading-relaxed text-[#A3B8AC]">
+            Selecciona un marcador para abrir el resumen en ventana emergente.
+          </p>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
