@@ -318,7 +318,8 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values
   ('avatars', 'avatars', true, 5242880, array['image/jpeg', 'image/png', 'image/webp']),
   ('gallery', 'gallery', true, 10485760, array['image/jpeg', 'image/png', 'image/webp']),
-  ('club-assets', 'club-assets', true, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'])
+  ('club-assets', 'club-assets', true, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml']),
+  ('club-media', 'club-media', true, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'])
 on conflict (id) do nothing;
 
 -- Avatars bucket policies (owner folder: <user_id>/<filename>)
@@ -354,15 +355,15 @@ create policy "Users can delete own avatar"
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
--- Gallery & club-assets bucket policies (public read, admin write)
+-- Gallery, club-assets & club-media bucket policies (public read, admin write)
 drop policy if exists "Public can view club media" on storage.objects;
 create policy "Public can view club media"
   on storage.objects for select
-  using (bucket_id in ('gallery', 'club-assets'));
+  using (bucket_id in ('gallery', 'club-assets', 'club-media'));
 
 drop policy if exists "Admin can manage club media" on storage.objects;
 create policy "Admin can manage club media"
   on storage.objects for all
   to authenticated
-  using (bucket_id in ('gallery', 'club-assets') and public.is_admin())
-  with check (bucket_id in ('gallery', 'club-assets') and public.is_admin());
+  using (bucket_id in ('gallery', 'club-assets', 'club-media') and public.is_admin())
+  with check (bucket_id in ('gallery', 'club-assets', 'club-media') and public.is_admin());

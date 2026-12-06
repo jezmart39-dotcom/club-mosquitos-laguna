@@ -1,0 +1,187 @@
+import { getAuthorizedAdminClient } from "@/lib/supabase/admin-action";
+import type {
+  GalleryPhoto,
+  Match,
+  Player,
+  Profile,
+  Standing,
+  Subscription,
+  Ticket,
+} from "@/types/database";
+
+export interface AdminSubscriberRow extends Subscription {
+  subscriber_name: string;
+  subscriber_email: string;
+}
+
+export interface AdminTicketBuyerRow extends Ticket {
+  buyer_name: string;
+  buyer_email: string;
+  match_opponent: string;
+  match_label: string;
+}
+
+export interface AdminKpis {
+  totalSubscribers: number;
+  goldCount: number;
+  silverCount: number;
+  standardCount: number;
+  pendingRewardsCount: number;
+  paidTicketsCount: number;
+  paidTicketsRevenueMxn: number;
+  subscriberTicketsCount: number;
+}
+
+export interface AdminDashboardData {
+  matches: Match[];
+  standings: Standing[];
+  players: Player[];
+  galleryPhotos: GalleryPhoto[];
+  subscribers: AdminSubscriberRow[];
+  ticketBuyers: AdminTicketBuyerRow[];
+  kpis: AdminKpis;
+}
+
+export async function getAdminDashboardData(): Promise<AdminDashboardData> {
+  const client = await getAuthorizedAdminClient();
+
+  if (!client) {
+    return {
+      matches: [],
+      standings: [],
+      players: [],
+      galleryPhotos: [],
+      subscribers: [],
+      ticketBuyers: [],
+      kpis: {
+        totalSubscribers: 0,
+        goldCount: 0,
+        silverCount: 0,
+        standardCount: 0,
+        pendingRewardsCount: 0,
+        paidTicketsCount: 0,
+        paidTicketsRevenueMxn: 0,
+        subscriberTicketsCount: 0,
+      },
+    };
+  }
+
+  const [
+    matchesRes,
+    standingsRes,
+    playersRes,
+    galleryRes,
+    subscriptionsRes,
+    ticketsRes,
+    profilesRes,
+  ] = await Promise.all([
+    client
+      .from("matches")
+      .select("*")
+      .order("kickoff_at", { ascending: true }),
+    client
+      .from("standings")
+      .select("*")
+      .order("position", { ascending: true }),
+    client
+      .from("players")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("jersey_number", { ascending: true }),
+    client
+      .from("gallery_photos")
+      .select("*")
+      .order("sort_order", { ascending: true }),
+    client
+      .from("subscriptions")
+      .select("*")
+      .order("created_at", { ascending: false }),
+    client
+      .from("tickets")
+      .select("*")
+      .order("purchased_at", { ascending: false }),
+    client.from("profiles").select("*"),
+  ]);
+
+  const matches: Match[] = matchesRes.data ?? [];
+  const standings: Standing[] = standingsRes.data ?? [];
+  const players: Player[] = playersRes.data ?? [];
+  const galleryPhotos: GalleryPhoto[] = galleryRes.data ?? [];
+  const rawSubs: Subscription[] = subscriptionsRes.data ?? [];
+  const rawTickets: Ticket[] = ticketsRes.data ?? [];
+  const profiles: Profile[] = profilesRes.data ?? [];
+
+  const profileMap = new Map<string, Profile>(
+    profiles.map((profile) => [profile.id, profile]),
+  );
+  const matchMap = new Map<string, Match>(
+    matches.map((match) => [match.id, match]),
+  );
+
+  const subscribers: AdminSubscriberRow[] = rawSubs.map((sub) => {
+    const profile = profileMap.get(sub.user_id);
+    return {
+      ...sub,
+      subscriber_name:
+        profile?.full_name?.trim() ||
+        profile?.email?.split("@")[0] ||
+        "Aficionado",
+      subscriber_email: profile?.email || "Sin correo",
+    };
+  });
+
+  const ticketBuyers: AdminTicketBuyerRow[] = rawTickets.map((ticket) => {
+    const profile = profileMap.get(ticket.user_id);
+    const match = matchMap.get(ticket.match_id);
+    return {
+      ...ticket,
+      buyer_name:
+        profile?.full_name?.trim() ||
+        profile?.email?.split("@")[0] ||
+        "Aficionado",
+      buyer_email: profile?.email || "Sin correo",
+      match_opponent: match?.opponent || "Partido",
+      match_label: match
+        ? `vs ${match.opponent}`
+        : "Encuentro no encontrado",
+    };
+  });
+
+  const activeSubs = subscribers.filter((sub) => sub.status === "active");
+  const goldCount = activeSubs.filter((s) => s.tier === "gold").length;
+  const silverCount = activeSubs.filter((s) => s.tier === "silver").length;
+  const standardCount = activeSubs.filter((s) => s.tier === "standard").length;
+
+  const pendingRewardsCount = activeSubs.filter(
+    (s) =>
+      (s.tier === "gold" || s.tier === "silver") && s.reward_delivered === false,
+  ).length;
+
+  const paidTickets = ticketBuyers.filter((t) => t.claim_type === "paid");
+  const paidTicketsRevenueMxn = paidTickets.reduce(
+    (acc, t) => acc + (t.amount_paid_mxn ?? 5),
+    0,
+  );
+  const subscriberTicketsCount = ticketBuyers.filter(
+    (t) => t.claim_type === "subscriber_free",
+  ).length;
+
+  return {
+    matches,
+    standings,
+    players,
+    galleryPhotos,
+    subscribers,
+    ticketBuyers,
+    kpis: {
+      totalSubscribers: activeSubs.length,
+      goldCount,
+      silverCount,
+      standardCount,
+      pendingRewardsCount,
+      paidTicketsCount: paidTickets.length,
+      paidTicketsRevenueMxn,
+      subscriberTicketsCount,
+    },
+  };
+}
