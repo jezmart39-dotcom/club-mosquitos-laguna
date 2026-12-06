@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Menu, User, X } from "lucide-react";
 import { ClubCrest } from "@/components/ui/ClubCrest";
 import { useSmoothScroll } from "@/components/layout/SmoothScrollProvider";
 import { cn } from "@/lib/utils";
+import { useAccount } from "@/modules/account/AccountProvider";
 
 const NAV_LINKS = [
   { id: "partidos", label: "PARTIDOS", href: "#partidos" },
@@ -17,12 +18,10 @@ const NAV_LINKS = [
 
 export function FloatingNavbar() {
   const { scrollTo } = useSmoothScroll();
+  const { user, profile, modalOpen, openAccountModal } = useAccount();
   const [activeId, setActiveId] = useState<string>("partidos");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const accountContainerRef = useRef<HTMLDivElement>(null);
   const mobileMenuId = useId();
-  const accountPopoverId = useId();
 
   useEffect(() => {
     const sections = NAV_LINKS.map((item) =>
@@ -55,27 +54,12 @@ export function FloatingNavbar() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMobileMenuOpen(false);
-        setAccountOpen(false);
-      }
-    };
-
-    const handlePointerDown = (event: PointerEvent) => {
-      if (
-        accountOpen &&
-        accountContainerRef.current &&
-        !accountContainerRef.current.contains(event.target as Node)
-      ) {
-        setAccountOpen(false);
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("pointerdown", handlePointerDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("pointerdown", handlePointerDown);
-    };
-  }, [accountOpen]);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const handleNavClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -149,57 +133,33 @@ export function FloatingNavbar() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <div ref={accountContainerRef} className="relative">
-              <button
-                type="button"
-                aria-label="Perfil de cuenta"
-                aria-expanded={accountOpen}
-                aria-controls={accountPopoverId}
-                onClick={() => setAccountOpen((prev) => !prev)}
-                className="group flex h-10 items-center gap-1.5 rounded-full border-2 border-[#00A84F] bg-[#0C1D14] px-2.5 text-white shadow-[0_0_16px_rgba(0,168,79,0.28)] transition hover:border-[#4ADE80] hover:bg-[#112A1D]"
-              >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#00A84F]/20 text-[#4ADE80]">
+            <button
+              type="button"
+              aria-label={user ? "Cuenta y perfil" : "Iniciar sesión"}
+              aria-expanded={modalOpen}
+              onClick={() => openAccountModal()}
+              className="group flex h-10 items-center gap-1.5 rounded-full border-2 border-[#00A84F] bg-[#0C1D14] px-2.5 text-white shadow-[0_0_16px_rgba(0,168,79,0.28)] transition hover:border-[#4ADE80] hover:bg-[#112A1D]"
+            >
+              <span className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-[#00A84F]/20 text-[#4ADE80]">
+                {profile?.avatar_url ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={profile.avatar_url}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
                   <User className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-                <ChevronDown
-                  className={cn(
-                    "h-3.5 w-3.5 text-[#A3B8AC] transition-transform duration-200",
-                    accountOpen && "rotate-180 text-[#4ADE80]",
-                  )}
-                  aria-hidden="true"
-                />
-              </button>
-
-              <AnimatePresence>
-                {accountOpen && (
-                  <motion.div
-                    id={accountPopoverId}
-                    role="region"
-                    aria-label="Acceso de aficionado"
-                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                    transition={{ duration: 0.2 }}
-                    className="glass-card absolute right-0 mt-3 w-64 rounded-2xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.65)]"
-                  >
-                    <p className="text-xs font-semibold tracking-[0.12em] text-[#4ADE80] uppercase">
-                      Cuenta de Aficionado
-                    </p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#A3B8AC]">
-                      El modal de perfil, avatar y gestión de abono se conectará
-                      en la siguiente fase.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setAccountOpen(false)}
-                      className="mt-3 w-full rounded-full border border-[#1E5631]/60 bg-[#07130C] px-3 py-1.5 text-xs font-semibold text-white transition hover:border-[#4ADE80]/60"
-                    >
-                      Entendido
-                    </button>
-                  </motion.div>
                 )}
-              </AnimatePresence>
-            </div>
+              </span>
+              <ChevronDown
+                className={cn(
+                  "h-3.5 w-3.5 text-[#A3B8AC] transition-transform duration-200",
+                  modalOpen && "rotate-180 text-[#4ADE80]",
+                )}
+                aria-hidden="true"
+              />
+            </button>
 
             <button
               type="button"

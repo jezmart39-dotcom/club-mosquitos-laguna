@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, UnifrakturMaguntia } from "next/font/google";
 import { SmoothScrollProvider } from "@/components/layout/SmoothScrollProvider";
+import { AccountProvider } from "@/modules/account/AccountProvider";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -30,7 +31,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${plusJakartaSans.variable} ${unifrakturMaguntia.variable} dark h-full antialiased`}
     >
       <body className="min-h-full bg-[#040B07] font-sans text-white selection:bg-[#00A84F]/40 selection:text-white">
-        <SmoothScrollProvider>{children}</SmoothScrollProvider>
+        <SmoothScrollProvider>
+          <AccountProvider>{children}</AccountProvider>
+        </SmoothScrollProvider>
       </body>
     </html>
   );

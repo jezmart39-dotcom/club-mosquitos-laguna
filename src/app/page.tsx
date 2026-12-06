@@ -1,8 +1,12 @@
 import { Suspense } from "react";
 import { FloatingNavbar } from "@/components/layout/FloatingNavbar";
+import { Footer } from "@/components/layout/Footer";
 import { HeroSection } from "@/components/home/HeroSection";
 import { MatchesSection } from "@/modules/matches/MatchesSection";
 import { StandingsSection } from "@/modules/standings/StandingsSection";
+import { SquadSection } from "@/modules/squad/SquadSection";
+import { SubscriptionsBoard } from "@/modules/subscriptions/SubscriptionsBoard";
+import { TicketsSection } from "@/modules/tickets/TicketsSection";
 
 function SectionSkeleton({ heightClass }: { heightClass: string }) {
   return (
@@ -16,9 +20,9 @@ function SectionSkeleton({ heightClass }: { heightClass: string }) {
 
 export default function HomePage() {
   return (
-    <div className="relative min-h-screen">
+    <div className="relative flex min-h-screen flex-col">
       <FloatingNavbar />
-      <main>
+      <main className="flex-1">
         <HeroSection />
         <Suspense fallback={<SectionSkeleton heightClass="h-96" />}>
           <MatchesSection />
@@ -26,7 +30,15 @@ export default function HomePage() {
         <Suspense fallback={<SectionSkeleton heightClass="h-80" />}>
           <StandingsSection />
         </Suspense>
+        <Suspense fallback={<SectionSkeleton heightClass="h-96" />}>
+          <SquadSection />
+        </Suspense>
+        <SubscriptionsBoard />
+        <Suspense fallback={<SectionSkeleton heightClass="h-96" />}>
+          <TicketsSection />
+        </Suspense>
       </main>
+      <Footer />
     </div>
   );
 }

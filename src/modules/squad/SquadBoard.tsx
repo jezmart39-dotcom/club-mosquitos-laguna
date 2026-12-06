@@ -1,0 +1,212 @@
+"use client";
+
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Camera, Shield } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { GalleryPhoto, Player } from "@/types/database";
+import { JerseyBackSvg } from "./JerseyBackSvg";
+
+interface SquadBoardProps {
+  players: Player[];
+  galleryPhotos: GalleryPhoto[];
+}
+
+function toTitleCase(input: string): string {
+  return input
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+const GALLERY_FALLBACK_SLOTS = [
+  { id: "slot-1", spanClass: "md:col-span-7 h-56 sm:h-64" },
+  { id: "slot-2", spanClass: "md:col-span-5 h-56 sm:h-64" },
+  { id: "slot-3", spanClass: "md:col-span-5 h-52 sm:h-60" },
+  { id: "slot-4", spanClass: "md:col-span-7 h-52 sm:h-60" },
+] as const;
+
+export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
+  const [hoveredPlayerId, setHoveredPlayerId] = useState<string | null>(null);
+
+  return (
+    <section
+      id="jugadores"
+      className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
+    >
+      {/* Header + DT Eric Mera badge */}
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+        className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"
+      >
+        <div>
+          <h2 className="text-2xl font-extrabold tracking-tight text-white uppercase sm:text-3xl">
+            JUGADORES
+          </h2>
+          <p className="mt-1.5 text-sm text-[#A3B8AC]">
+            Plantilla oficial del Club Mosquitos Laguna.
+          </p>
+        </div>
+
+        <div className="glass-card inline-flex items-center gap-3.5 self-start rounded-full border-[#1E5631]/60 px-5 py-2.5 shadow-[0_10px_30px_rgba(0,0,0,0.4)] sm:self-auto">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#4ADE80]/40 bg-[#00A84F]/15 text-[#4ADE80]">
+            <Shield className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-[10px] font-bold tracking-[0.14em] text-[#4ADE80] uppercase">
+              DIRECCIÓN TÉCNICA
+            </p>
+            <p className="text-sm font-extrabold text-white">DT: Eric Mera</p>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* 17 Players grid */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        {players.map((player, index) => {
+          const isHovered = hoveredPlayerId === player.id;
+          const displayName = toTitleCase(player.name);
+
+          return (
+            <motion.div
+              key={player.id}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{
+                duration: 0.38,
+                delay: Math.min(index * 0.03, 0.35),
+                ease: "easeOut",
+              }}
+              onMouseEnter={() => setHoveredPlayerId(player.id)}
+              onMouseLeave={() =>
+                setHoveredPlayerId((prev) => (prev === player.id ? null : prev))
+              }
+              onFocus={() => setHoveredPlayerId(player.id)}
+              onBlur={() =>
+                setHoveredPlayerId((prev) => (prev === player.id ? null : prev))
+              }
+              tabIndex={0}
+              className={cn(
+                "glass-card group relative flex cursor-pointer flex-col items-center rounded-2xl p-5 text-center transition-all duration-200 outline-none",
+                isHovered
+                  ? "border-[#4ADE80]/70 bg-[#0F261A]/95 shadow-[0_0_32px_rgba(0,168,79,0.28)]"
+                  : "hover:border-[#4ADE80]/45",
+              )}
+            >
+              {/* Floating hover pop-up */}
+              <AnimatePresence>
+                {isHovered && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.94 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.94 }}
+                    transition={{ duration: 0.18, ease: "easeOut" }}
+                    className="pointer-events-none absolute -top-3 left-1/2 z-20 w-48 -translate-x-1/2 -translate-y-full rounded-xl border border-[#4ADE80]/60 bg-[#07130C]/95 px-3.5 py-2.5 text-center shadow-[0_14px_36px_rgba(0,0,0,0.75),0_0_24px_rgba(74,222,128,0.28)] backdrop-blur-md"
+                  >
+                    <p className="font-old-english text-lg leading-tight text-white">
+                      {displayName}
+                    </p>
+                    <p className="mt-0.5 text-xs font-extrabold text-[#4ADE80]">
+                      Dorsal #{player.jersey_number}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#A3B8AC]">
+                      {player.position ?? "Plantilla Oficial"}
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <motion.div
+                animate={{ y: isHovered ? -3 : 0, scale: isHovered ? 1.05 : 1 }}
+                transition={{ duration: 0.2 }}
+                className="flex items-center justify-center rounded-xl border border-[#1E5631]/40 bg-[#07130C]/80 p-3"
+              >
+                <JerseyBackSvg
+                  playerName={displayName}
+                  jerseyNumber={player.jersey_number}
+                  jerseyImageUrl={player.jersey_image_url}
+                />
+              </motion.div>
+
+              <p className="font-old-english mt-4 text-xl leading-tight text-white sm:text-[1.35rem]">
+                {displayName}
+              </p>
+              <span className="mt-1 text-sm font-extrabold text-[#4ADE80] tabular-nums">
+                #{player.jersey_number}
+              </span>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      {/* Team Gallery Bento Mosaic */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+        className="mt-16"
+      >
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <h3 className="text-xl font-extrabold text-white sm:text-2xl">
+            Galería del Equipo
+          </h3>
+          <span className="text-xs font-medium text-[#A3B8AC]">
+            Territorio Santos Mosquitos
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+          {GALLERY_FALLBACK_SLOTS.map((slot, idx) => {
+            const photo = galleryPhotos[idx];
+            return (
+              <div
+                key={photo?.id ?? slot.id}
+                className={cn(
+                  "glass-card group relative overflow-hidden rounded-2xl border border-[#1E5631]/40",
+                  slot.spanClass,
+                )}
+              >
+                {photo ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={photo.image_url}
+                      alt={
+                        photo.caption ??
+                        `Galería oficial Club Mosquitos Laguna ${idx + 1}`
+                      }
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    {photo.caption && (
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#040B07]/90 via-[#040B07]/50 to-transparent p-4">
+                        <p className="text-xs font-medium text-white">
+                          {photo.caption}
+                        </p>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[radial-gradient(circle_at_50%_30%,rgba(0,168,79,0.12),rgba(7,19,12,0.92))] p-6 text-center">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#1E5631]/50 bg-[#0C1D14] text-[#4ADE80]/60">
+                      <Camera className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <p className="text-xs font-medium text-[#A3B8AC]/80">
+                      Espacio de galería oficial #{idx + 1}
+                    </p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </motion.div>
+    </section>
+  );
+}
