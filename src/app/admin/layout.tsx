@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { isAdmin } from "@/lib/supabase/is-admin";
 
 function AdminLayoutSkeleton() {
@@ -11,6 +12,7 @@ function AdminLayoutSkeleton() {
 }
 
 async function AdminAuthGate({ children }: { children: ReactNode }) {
+  await connection();
   const authorized = await isAdmin();
   if (!authorized) {
     redirect("/");

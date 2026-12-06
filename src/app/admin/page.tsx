@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isAdminEmail } from "@/lib/supabase/is-admin";
 import { AdminDashboard } from "@/modules/admin/AdminDashboard";
@@ -23,6 +24,7 @@ function AdminPageSkeleton() {
 }
 
 async function AdminPageLoader() {
+  await connection();
   const supabase = await createClient();
   const {
     data: { user },

@@ -1,6 +1,12 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import {
+  startTransition as startReactTransition,
+  useEffect,
+  useId,
+  useState,
+  useTransition,
+} from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -46,10 +52,20 @@ export function AdminMatchesModule({
   const [isPending, startTransition] = useTransition();
 
   const [opponent, setOpponent] = useState("");
-  const [date, setDate] = useState("2026-12-19");
+  const [date, setDate] = useState("");
   const [time, setTime] = useState("20:00");
   const [matchday, setMatchday] = useState("");
   const [isHome, setIsHome] = useState(true);
+
+  useEffect(() => {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    startReactTransition(() => {
+      setDate((prev) => prev || `${yyyy}-${mm}-${dd}`);
+    });
+  }, []);
 
   const [showFinished, setShowFinished] = useState(false);
   const [scoreModal, setScoreModal] = useState<{

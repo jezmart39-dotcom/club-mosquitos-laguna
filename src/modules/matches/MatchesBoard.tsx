@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { startTransition, useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Calendar, History, MapPin, Search, X } from "lucide-react";
 import { ClubCrest } from "@/components/ui/ClubCrest";
@@ -146,7 +146,9 @@ export function MatchesBoard({
     if (!upcomingMatch) return;
 
     const update = () => {
-      setCountdown(computeCountdown(upcomingMatch.kickoff_at));
+      startTransition(() => {
+        setCountdown(computeCountdown(upcomingMatch.kickoff_at));
+      });
     };
 
     const rafId = requestAnimationFrame(update);
