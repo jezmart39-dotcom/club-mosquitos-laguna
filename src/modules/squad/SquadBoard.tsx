@@ -54,7 +54,7 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
   return (
     <section
       id="jugadores"
-      className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
+      className="scroll-mt-28 mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
     >
       {/* Header + DT Eric Mera badge */}
       <motion.div

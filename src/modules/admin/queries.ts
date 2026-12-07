@@ -123,7 +123,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     return {
       ...sub,
       subscriber_name:
-        profile?.full_name?.trim() ||
+        profile?.username?.trim() ||
         profile?.email?.split("@")[0] ||
         "Aficionado",
       subscriber_email: profile?.email || "Sin correo",
@@ -136,7 +136,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     return {
       ...ticket,
       buyer_name:
-        profile?.full_name?.trim() ||
+        profile?.username?.trim() ||
         profile?.email?.split("@")[0] ||
         "Aficionado",
       buyer_email: profile?.email || "Sin correo",

@@ -25,7 +25,7 @@ export type TicketClaimType = "paid" | "subscriber_free";
 export interface Profile {
   id: string;
   email: string;
-  full_name: string | null;
+  username: string | null;
   avatar_url: string | null;
   created_at: string;
   updated_at: string;
@@ -112,7 +112,7 @@ export interface Database {
         Insert: {
           id: string;
           email: string;
-          full_name?: string | null;
+          username?: string | null;
           avatar_url?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -120,7 +120,7 @@ export interface Database {
         Update: {
           id?: string;
           email?: string;
-          full_name?: string | null;
+          username?: string | null;
           avatar_url?: string | null;
           created_at?: string;
           updated_at?: string;

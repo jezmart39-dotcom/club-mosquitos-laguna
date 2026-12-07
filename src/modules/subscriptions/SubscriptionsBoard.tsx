@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Award, CheckCircle2, ShieldCheck, Ticket } from "lucide-react";
+import { siVisa } from "simple-icons";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
 import { useAccount } from "@/modules/account/AccountProvider";
@@ -95,7 +96,7 @@ export function SubscriptionsBoard() {
   return (
     <section
       id="abonos"
-      className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
+      className="scroll-mt-28 mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
     >
       <motion.div
         initial={{ opacity: 0, y: 18 }}
@@ -277,16 +278,12 @@ export function SubscriptionsBoard() {
         className="glass-card mt-6 flex flex-wrap items-center justify-center gap-8 rounded-2xl px-6 py-4"
       >
         <svg
-          viewBox="0 0 96 32"
-          className="h-6 w-auto"
+          viewBox="0 0 24 24"
+          className="h-9 w-9 overflow-visible fill-[#FFFFFF]"
           role="img"
-          aria-label="Visa"
+          aria-label={siVisa.title}
         >
-          <path
-            d="M14.2 6.2L9.4 25.8H3.8L1 9.6C0.8 8.6 0.5 8.1 0 7.8L0.2 7.2H8.4C9.5 7.2 10.4 7.9 10.6 9.1L12.5 19.8L17.6 7.2H23.1L14.2 6.2ZM36.2 19.4C36.2 14.2 29.1 13.9 29.1 11.6C29.1 10.9 29.8 10.1 31.3 9.9C32 9.8 34 9.7 36.3 10.8L37.2 6.6C35.9 6.1 34.3 5.7 32.3 5.7C27.2 5.7 23.6 8.4 23.6 12.3C23.6 15.2 26.2 16.8 28.2 17.8C30.2 18.8 30.9 19.4 30.9 20.3C30.9 21.7 29.2 22.3 27.6 22.3C24.9 22.3 23.3 21.6 22.1 21L21.1 25.4C22.4 26 24.7 26.5 27.1 26.5C32.6 26.5 36.2 23.8 36.2 19.4ZM50.1 25.8H55L50.7 6.2H46.2C45.2 6.2 44.3 6.8 43.9 7.7L36.2 25.8H41.8L42.9 22.7H49.7L50.1 25.8ZM44.4 18.4L47.2 10.7L48.8 18.4H44.4ZM29.4 6.2L25 25.8H19.7L24.1 6.2H29.4Z"
-            fill="#FFFFFF"
-          />
-          <path d="M1 7.2L8.4 7.2C9.5 7.2 10.2 7.7 10.5 8.8L11.2 12.4L5.5 7.2H1Z" fill="#F7B600" />
+          <path d={siVisa.path} />
         </svg>
 
         <svg

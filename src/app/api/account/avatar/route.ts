@@ -101,12 +101,20 @@ export async function POST(request: Request) {
         .select("*")
         .single();
     } else {
+      const fallbackUsername =
+        (typeof user.user_metadata?.username === "string"
+          ? user.user_metadata.username
+          : null) ??
+        user.email?.split("@")[0] ??
+        null;
+
       profileResult = await adminClient
         .from("profiles")
         .upsert(
           {
             id: user.id,
             email: user.email ?? "",
+            username: fallbackUsername,
             avatar_url: avatarUrl,
             updated_at: nowIso,
           },

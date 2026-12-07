@@ -26,6 +26,7 @@
 
 html {
   color-scheme: dark;
+  overflow-x: clip;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-width: thin;
 }

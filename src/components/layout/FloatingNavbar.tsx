@@ -69,7 +69,11 @@ export function FloatingNavbar() {
     event.preventDefault();
     setActiveId(id);
     setMobileMenuOpen(false);
-    scrollTo(href);
+    const targetElement = document.getElementById(id);
+    if (targetElement) {
+      scrollTo(targetElement);
+      window.history.replaceState(null, "", href);
+    }
   };
 
   return (
@@ -98,7 +102,7 @@ export function FloatingNavbar() {
 
           <nav
             aria-label="Navegación principal"
-            className="hidden items-center gap-1 lg:flex"
+            className="pointer-events-auto hidden items-center gap-1 lg:flex"
           >
             {NAV_LINKS.map((item) => {
               const isActive = activeId === item.id;
@@ -132,7 +136,7 @@ export function FloatingNavbar() {
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="pointer-events-auto flex items-center gap-2">
             <button
               type="button"
               aria-label={user ? "Cuenta y perfil" : "Iniciar sesión"}

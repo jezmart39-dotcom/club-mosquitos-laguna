@@ -41,26 +41,12 @@ export async function GET() {
         .maybeSingle(),
     ]);
 
-    const rawProfile = profileRes.data as
-      | (Record<string, unknown> & {
-          full_name?: string | null;
-          username?: string | null;
-        })
-      | null;
-
-    const normalizedProfile = rawProfile
-      ? {
-          ...rawProfile,
-          full_name: rawProfile.full_name ?? rawProfile.username ?? null,
-        }
-      : null;
-
     return NextResponse.json({
       user: {
         id: user.id,
         email: user.email ?? "",
       },
-      profile: normalizedProfile,
+      profile: profileRes.data ?? null,
       subscription: subRes.data ?? null,
       isAdmin: isAdminEmail(user.email),
     });
@@ -108,7 +94,7 @@ export async function PATCH(request: Request) {
         {
           id: user.id,
           email: user.email ?? "",
-          full_name: parsed.data.username,
+          username: parsed.data.username,
           updated_at: nowIso,
         },
         { onConflict: "id" },
@@ -123,6 +109,10 @@ export async function PATCH(request: Request) {
         { status: 500 },
       );
     }
+
+    await supabase.auth.updateUser({
+      data: { username: parsed.data.username },
+    });
 
     return NextResponse.json({ profile });
   } catch (error) {

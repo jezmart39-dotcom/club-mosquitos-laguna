@@ -81,7 +81,7 @@ export function AccountModal() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
-  const username = usernameDraft ?? profile?.full_name ?? "";
+  const username = usernameDraft ?? profile?.username ?? "";
 
   const handleCloseModal = () => {
     setStatusMessage(null);
@@ -131,7 +131,6 @@ export function AccountModal() {
           password,
           options: {
             data: {
-              full_name: cleanUsername,
               username: cleanUsername,
             },
           },
@@ -244,6 +243,8 @@ export function AccountModal() {
 
       setAccountState({ profile: data.profile });
       setUsernameDraft(null);
+      await refreshAccount();
+      router.refresh();
       setStatusMessage({
         type: "success",
         text: "Cambios guardados correctamente.",

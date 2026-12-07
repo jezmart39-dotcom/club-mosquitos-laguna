@@ -44,7 +44,7 @@ export function StandingsBoard({ standings, ourClub }: StandingsBoardProps) {
   return (
     <section
       id="tabla"
-      className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
+      className="scroll-mt-28 mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
     >
       <motion.div
         initial={{ opacity: 0, y: 18 }}
