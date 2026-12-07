@@ -19,7 +19,7 @@ export async function toggleRewardDeliveredAction(input: {
 }): Promise<ActionResult<Subscription>> {
   const client = await getAuthorizedAdminClient();
   if (!client) {
-    return { ok: false, error: "Acceso denegado. Solo administrador." };
+    return { ok: false, error: "No autorizado" };
   }
 
   const parsed = toggleRewardSchema.safeParse(input);
@@ -35,10 +35,11 @@ export async function toggleRewardDeliveredAction(input: {
     .single();
 
   if (error) {
-    return {
-      ok: false,
-      error: "No se pudo actualizar el estado de entrega del premio.",
-    };
+    console.error(
+      "[subscriptions:toggleRewardDeliveredAction] Supabase error:",
+      error,
+    );
+    return { ok: false, error: error.message };
   }
 
   revalidateClubRoutes();

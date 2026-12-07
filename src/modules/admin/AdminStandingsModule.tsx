@@ -29,7 +29,7 @@ export function AdminStandingsModule({
   onNotify,
 }: AdminStandingsModuleProps) {
   const [isPending, startTransition] = useTransition();
-  const ourClub = standings.find((s) => s.is_our_club) ?? standings[0] ?? null;
+  const ourClub = standings.find((s) => s.is_our_team) ?? standings[0] ?? null;
 
   const [wins, setWins] = useState(String(ourClub?.wins ?? 0));
   const [draws, setDraws] = useState(String(ourClub?.draws ?? 0));
@@ -256,7 +256,7 @@ export function AdminStandingsModule({
                   <tr
                     key={row.id}
                     className={cn(
-                      row.is_our_club && "bg-[#00A84F]/10",
+                      row.is_our_team && "bg-[#00A84F]/10",
                     )}
                   >
                     <td className="px-4 py-2.5">
@@ -282,7 +282,7 @@ export function AdminStandingsModule({
                         }
                         className={cn(
                           "w-full rounded-lg border bg-[#0C1D14] px-3 py-1.5 font-bold focus:border-[#4ADE80] focus:outline-none",
-                          row.is_our_club
+                          row.is_our_team
                             ? "border-[#4ADE80]/50 text-[#4ADE80]"
                             : "border-[#1E5631]/55 text-white",
                         )}
@@ -324,7 +324,7 @@ export function AdminStandingsModule({
                         >
                           Guardar
                         </button>
-                        {!row.is_our_club && (
+                        {!row.is_our_team && (
                           <button
                             type="button"
                             disabled={isPending}

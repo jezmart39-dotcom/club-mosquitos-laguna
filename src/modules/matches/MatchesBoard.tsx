@@ -77,10 +77,8 @@ function formatShortDate(iso: string): string {
 }
 
 function getOutcome(match: Match): MatchOutcome {
-  const home = match.home_score ?? 0;
-  const away = match.away_score ?? 0;
-  const ourScore = match.is_home ? home : away;
-  const oppScore = match.is_home ? away : home;
+  const ourScore = match.home_score ?? 0;
+  const oppScore = match.away_score ?? 0;
 
   if (ourScore > oppScore) return "Victoria";
   if (ourScore < oppScore) return "Derrota";
@@ -90,9 +88,7 @@ function getOutcome(match: Match): MatchOutcome {
 function getScorelineText(match: Match): string {
   const home = match.home_score ?? 0;
   const away = match.away_score ?? 0;
-  return match.is_home
-    ? `Mosquitos ${home} - ${away} ${match.opponent}`
-    : `${match.opponent} ${home} - ${away} Mosquitos`;
+  return `Mosquitos ${home} - ${away} ${match.opponent}`;
 }
 
 function getOutcomeBadgeClasses(outcome: MatchOutcome): string {
@@ -147,7 +143,7 @@ export function MatchesBoard({
 
     const update = () => {
       startTransition(() => {
-        setCountdown(computeCountdown(upcomingMatch.kickoff_at));
+        setCountdown(computeCountdown(upcomingMatch.match_date));
       });
     };
 
@@ -173,12 +169,8 @@ export function MatchesBoard({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isHistoryOpen]);
 
-  const homeTeamName = upcomingMatch?.is_home
-    ? "Mosquitos Laguna"
-    : (upcomingMatch?.opponent ?? "Rival");
-  const awayTeamName = upcomingMatch?.is_home
-    ? (upcomingMatch?.opponent ?? "Rival")
-    : "Mosquitos Laguna";
+  const homeTeamName = "Mosquitos Laguna";
+  const awayTeamName = upcomingMatch?.opponent ?? "Rival";
 
   return (
     <section
@@ -269,9 +261,8 @@ export function MatchesBoard({
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-[11px] font-bold tracking-[0.12em] text-[#A3B8AC] uppercase">
-                              {match.matchday_label ??
-                                `JORNADA ${match.matchday ?? "-"}`}{" "}
-                              • {formatShortDate(match.kickoff_at)}
+                              PARTIDO ANTERIOR •{" "}
+                              {formatShortDate(match.match_date)}
                             </span>
                             <span
                               className={cn(
@@ -292,15 +283,9 @@ export function MatchesBoard({
                                 className="h-3.5 w-3.5 text-[#4ADE80]"
                                 aria-hidden="true"
                               />
-                              {match.stadium}
+                              Estadio Territorio Santos Mosquitos
                             </span>
                           </div>
-
-                          {match.summary && (
-                            <p className="mt-2 text-xs leading-relaxed text-[#A3B8AC]">
-                              {match.summary}
-                            </p>
-                          )}
                         </motion.article>
                       );
                     })}
@@ -334,23 +319,16 @@ export function MatchesBoard({
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <span className="inline-flex items-center gap-2 rounded-full border border-[#4ADE80]/30 bg-[#00A84F]/15 px-3.5 py-1 text-[11px] font-bold tracking-[0.12em] text-[#4ADE80] uppercase">
                         <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                        {upcomingMatch.matchday_label ??
-                          `JORNADA ${upcomingMatch.matchday ?? "-"} • PRÓXIMO PARTIDO`}
+                        PRÓXIMO PARTIDO
                       </span>
                       <span className="text-xs font-medium text-[#A3B8AC]">
-                        {formatMatchDate(upcomingMatch.kickoff_at)}
+                        {formatMatchDate(upcomingMatch.match_date)}
                       </span>
                     </div>
 
                     <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-4 text-center">
                       <div className="flex flex-col items-center gap-2.5">
-                        {upcomingMatch.is_home ? (
-                          <ClubCrest size="lg" />
-                        ) : (
-                          <div className="flex h-20 w-20 items-center justify-center rounded-full border border-[#1E5631]/60 bg-[#07130C] text-xl font-extrabold text-[#A3B8AC]">
-                            {homeTeamName.slice(0, 2).toUpperCase()}
-                          </div>
-                        )}
+                        <ClubCrest size="lg" />
                         <div>
                           <p className="text-sm font-bold text-white sm:text-base">
                             {homeTeamName}
@@ -366,18 +344,14 @@ export function MatchesBoard({
                           VS
                         </span>
                         <span className="max-w-[160px] text-[11px] leading-tight text-[#A3B8AC]">
-                          {upcomingMatch.stadium}
+                          Estadio Territorio Santos Mosquitos
                         </span>
                       </div>
 
                       <div className="flex flex-col items-center gap-2.5">
-                        {!upcomingMatch.is_home ? (
-                          <ClubCrest size="lg" />
-                        ) : (
-                          <div className="flex h-20 w-20 items-center justify-center rounded-full border border-[#1E5631]/60 bg-[#07130C] text-xl font-extrabold text-[#A3B8AC]">
-                            {awayTeamName.slice(0, 2).toUpperCase()}
-                          </div>
-                        )}
+                        <div className="flex h-20 w-20 items-center justify-center rounded-full border border-[#1E5631]/60 bg-[#07130C] text-xl font-extrabold text-[#A3B8AC]">
+                          {awayTeamName.slice(0, 2).toUpperCase()}
+                        </div>
                         <div>
                           <p className="text-sm font-bold text-white sm:text-base">
                             {awayTeamName}
@@ -449,15 +423,13 @@ export function MatchesBoard({
                   >
                     <div className="min-w-0">
                       <p className="text-[10px] font-bold tracking-[0.12em] text-[#4ADE80] uppercase">
-                        {match.matchday_label ??
-                          `JORNADA ${match.matchday ?? "-"}`}{" "}
-                        • {outcome.toUpperCase()}
+                        FINALIZADO • {outcome.toUpperCase()}
                       </p>
                       <p className="mt-0.5 truncate text-sm font-bold text-white">
                         {getScorelineText(match)}
                       </p>
                       <p className="mt-0.5 text-[11px] text-[#A3B8AC]">
-                        {formatShortDate(match.kickoff_at)}
+                        {formatShortDate(match.match_date)}
                       </p>
                     </div>
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#1E5631]/60 bg-[#0C1D14] text-[#4ADE80] transition group-hover:border-[#4ADE80]/60 group-hover:bg-[#00A84F]/20">

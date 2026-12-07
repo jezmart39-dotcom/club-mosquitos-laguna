@@ -10,23 +10,37 @@ import {
 } from "@/lib/supabase/admin-action";
 import type { GalleryPhoto, Player } from "@/types/database";
 
-const playerSchema = z.object({
+const basePlayerSchema = z.object({
   name: z
     .string()
     .trim()
     .min(2, "El nombre debe tener al menos 2 caracteres.")
     .max(60),
-  jerseyNumber: z.coerce.number().int().min(0).max(999),
   role: z.enum(["player", "coach"]).default("player"),
+  jerseyNumberRaw: z.union([z.string(), z.number(), z.null(), z.undefined()]),
   bio: z.string().trim().max(120).optional(),
 });
 
-function formatPositionField(role: "player" | "coach", bio?: string): string | null {
-  const cleanBio = bio?.trim() ?? "";
-  if (role === "coach") {
-    return cleanBio ? `DT • ${cleanBio}` : "Director Técnico";
+function resolveJerseyNumber(
+  role: "player" | "coach",
+  raw: string | number | null | undefined,
+): { value: number | null } | { error: string } {
+  const trimmed =
+    raw === null || raw === undefined ? "" : String(raw).trim();
+
+  if (trimmed === "") {
+    if (role === "coach") {
+      return { value: null };
+    }
+    return { error: "El número de dorsal es obligatorio para jugadores." };
   }
-  return cleanBio || null;
+
+  const num = Number(trimmed);
+  if (!Number.isInteger(num) || num < 0 || num > 999) {
+    return { error: "El dorsal debe ser un número entero entre 0 y 999." };
+  }
+
+  return { value: num };
 }
 
 export async function createPlayerAction(
@@ -34,13 +48,13 @@ export async function createPlayerAction(
 ): Promise<ActionResult<Player>> {
   const client = await getAuthorizedAdminClient();
   if (!client) {
-    return { ok: false, error: "Acceso denegado. Solo administrador." };
+    return { ok: false, error: "No autorizado" };
   }
 
-  const parsed = playerSchema.safeParse({
+  const parsed = basePlayerSchema.safeParse({
     name: formData.get("name"),
-    jerseyNumber: formData.get("jerseyNumber"),
     role: formData.get("role") ?? "player",
+    jerseyNumberRaw: formData.get("jerseyNumber"),
     bio: formData.get("bio") ?? undefined,
   });
 
@@ -49,6 +63,14 @@ export async function createPlayerAction(
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Datos del jugador inválidos.",
     };
+  }
+
+  const jerseyResult = resolveJerseyNumber(
+    parsed.data.role,
+    parsed.data.jerseyNumberRaw,
+  );
+  if ("error" in jerseyResult) {
+    return { ok: false, error: jerseyResult.error };
   }
 
   let jerseyImageUrl: string | null = null;
@@ -62,36 +84,45 @@ export async function createPlayerAction(
     jerseyImageUrl = uploadResult.url;
   }
 
-  const { data: maxRow } = await client
+  const { data: maxRow, error: maxError } = await client
     .from("players")
     .select("sort_order")
     .order("sort_order", { ascending: false })
     .limit(1)
     .maybeSingle();
 
+  if (maxError) {
+    console.error("[squad:createPlayerAction] sort_order error:", maxError);
+    return { ok: false, error: maxError.message };
+  }
+
   const nextOrder = (maxRow?.sort_order ?? 0) + 1;
+  const cleanBio = parsed.data.bio?.trim() || null;
 
   const { data, error } = await client
     .from("players")
     .insert({
       name: parsed.data.name,
-      jersey_number: parsed.data.jerseyNumber,
-      position: formatPositionField(parsed.data.role, parsed.data.bio),
+      jersey_number: jerseyResult.value,
+      role: parsed.data.role,
+      bio: cleanBio,
       jersey_image_url: jerseyImageUrl,
-      is_active: true,
       sort_order: nextOrder,
     })
     .select("*")
     .single();
 
   if (error) {
-    return { ok: false, error: "No se pudo agregar el jugador a la plantilla." };
+    console.error("[squad:createPlayerAction] Supabase insert error:", error);
+    return { ok: false, error: error.message };
   }
 
   revalidateClubRoutes();
+  const suffix =
+    jerseyResult.value !== null ? ` (#${jerseyResult.value})` : " (DT)";
   return {
     ok: true,
-    message: `${parsed.data.name} (#${parsed.data.jerseyNumber}) agregado.`,
+    message: `${parsed.data.name}${suffix} agregado.`,
     data,
   };
 }
@@ -99,16 +130,22 @@ export async function createPlayerAction(
 export async function updatePlayerAction(input: {
   id: string;
   name: string;
-  jerseyNumber: number;
+  jerseyNumber: number | null;
   role: "player" | "coach";
   bio?: string;
 }): Promise<ActionResult<Player>> {
   const client = await getAuthorizedAdminClient();
   if (!client) {
-    return { ok: false, error: "Acceso denegado. Solo administrador." };
+    return { ok: false, error: "No autorizado" };
   }
 
-  const parsed = playerSchema.safeParse(input);
+  const parsed = basePlayerSchema.safeParse({
+    name: input.name,
+    role: input.role,
+    jerseyNumberRaw: input.jerseyNumber,
+    bio: input.bio,
+  });
+
   if (!parsed.success) {
     return {
       ok: false,
@@ -116,25 +153,37 @@ export async function updatePlayerAction(input: {
     };
   }
 
+  const jerseyResult = resolveJerseyNumber(
+    parsed.data.role,
+    parsed.data.jerseyNumberRaw,
+  );
+  if ("error" in jerseyResult) {
+    return { ok: false, error: jerseyResult.error };
+  }
+
+  const cleanBio = parsed.data.bio?.trim() || null;
+
   const { data, error } = await client
     .from("players")
     .update({
       name: parsed.data.name,
-      jersey_number: parsed.data.jerseyNumber,
-      position: formatPositionField(parsed.data.role, parsed.data.bio),
+      jersey_number: jerseyResult.value,
+      role: parsed.data.role,
+      bio: cleanBio,
     })
     .eq("id", input.id)
     .select("*")
     .single();
 
   if (error) {
-    return { ok: false, error: "No se pudo actualizar el jugador." };
+    console.error("[squad:updatePlayerAction] Supabase update error:", error);
+    return { ok: false, error: error.message };
   }
 
   revalidateClubRoutes();
   return {
     ok: true,
-    message: `${parsed.data.name} (#${parsed.data.jerseyNumber}) actualizado.`,
+    message: `${parsed.data.name} actualizado.`,
     data,
   };
 }
@@ -142,7 +191,7 @@ export async function updatePlayerAction(input: {
 export async function deletePlayerAction(id: string): Promise<ActionResult> {
   const client = await getAuthorizedAdminClient();
   if (!client) {
-    return { ok: false, error: "Acceso denegado. Solo administrador." };
+    return { ok: false, error: "No autorizado" };
   }
 
   const { data: existing } = await client
@@ -153,7 +202,8 @@ export async function deletePlayerAction(id: string): Promise<ActionResult> {
 
   const { error } = await client.from("players").delete().eq("id", id);
   if (error) {
-    return { ok: false, error: "No se pudo eliminar el jugador." };
+    console.error("[squad:deletePlayerAction] Supabase delete error:", error);
+    return { ok: false, error: error.message };
   }
 
   await deleteClubMediaByUrl(client, existing?.jersey_image_url);
@@ -167,7 +217,7 @@ export async function uploadGalleryPhotoAction(
 ): Promise<ActionResult<GalleryPhoto>> {
   const client = await getAuthorizedAdminClient();
   if (!client) {
-    return { ok: false, error: "Acceso denegado. Solo administrador." };
+    return { ok: false, error: "No autorizado" };
   }
 
   const file = formData.get("file");
@@ -186,30 +236,21 @@ export async function uploadGalleryPhotoAction(
     return { ok: false, error: uploadResult.error };
   }
 
-  const { data: maxRow } = await client
-    .from("gallery_photos")
-    .select("sort_order")
-    .order("sort_order", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  const nextOrder = (maxRow?.sort_order ?? 0) + 1;
-
   const { data, error } = await client
     .from("gallery_photos")
     .insert({
       image_url: uploadResult.url,
       caption,
-      sort_order: nextOrder,
     })
     .select("*")
     .single();
 
   if (error) {
-    return {
-      ok: false,
-      error: "La imagen subió, pero no se pudo registrar en gallery_photos.",
-    };
+    console.error(
+      "[squad:uploadGalleryPhotoAction] Supabase insert error:",
+      error,
+    );
+    return { ok: false, error: error.message };
   }
 
   revalidateClubRoutes();
@@ -225,7 +266,7 @@ export async function deleteGalleryPhotoAction(
 ): Promise<ActionResult> {
   const client = await getAuthorizedAdminClient();
   if (!client) {
-    return { ok: false, error: "Acceso denegado. Solo administrador." };
+    return { ok: false, error: "No autorizado" };
   }
 
   const { data: photo } = await client
@@ -236,7 +277,11 @@ export async function deleteGalleryPhotoAction(
 
   const { error } = await client.from("gallery_photos").delete().eq("id", id);
   if (error) {
-    return { ok: false, error: "No se pudo eliminar la fotografía." };
+    console.error(
+      "[squad:deleteGalleryPhotoAction] Supabase delete error:",
+      error,
+    );
+    return { ok: false, error: error.message };
   }
 
   await deleteClubMediaByUrl(client, photo?.image_url);

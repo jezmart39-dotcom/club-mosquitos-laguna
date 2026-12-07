@@ -54,8 +54,6 @@ export function AdminMatchesModule({
   const [opponent, setOpponent] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("20:00");
-  const [matchday, setMatchday] = useState("");
-  const [isHome, setIsHome] = useState(true);
 
   useEffect(() => {
     const now = new Date();
@@ -74,21 +72,19 @@ export function AdminMatchesModule({
   } | null>(null);
   const [homeScore, setHomeScore] = useState("0");
   const [awayScore, setAwayScore] = useState("0");
-  const [summary, setSummary] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const modalTitleId = useId();
   const opponentId = useId();
   const dateId = useId();
   const timeId = useId();
-  const matchdayId = useId();
 
-  const upcomingMatches = matches.filter((m) => m.status === "scheduled");
+  const upcomingMatches = matches.filter((m) => m.status === "upcoming");
   const finishedMatches = matches
     .filter((m) => m.status === "finished")
     .sort(
       (a, b) =>
-        new Date(b.kickoff_at).getTime() - new Date(a.kickoff_at).getTime(),
+        new Date(b.match_date).getTime() - new Date(a.match_date).getTime(),
     );
 
   const handleCreateMatch = (event: React.FormEvent) => {
@@ -98,8 +94,6 @@ export function AdminMatchesModule({
         opponent,
         date,
         time,
-        matchday: matchday ? Number(matchday) : null,
-        isHome,
       });
 
       if (!result.ok) {
@@ -108,7 +102,6 @@ export function AdminMatchesModule({
       }
 
       setOpponent("");
-      setMatchday("");
       onNotify("success", result.message ?? "Próximo partido creado.");
     });
   };
@@ -116,7 +109,6 @@ export function AdminMatchesModule({
   const openScoreModal = (mode: "finish" | "edit", match: Match) => {
     setHomeScore(String(match.home_score ?? 0));
     setAwayScore(String(match.away_score ?? 0));
-    setSummary(match.summary ?? "");
     setScoreModal({ mode, match });
   };
 
@@ -129,7 +121,6 @@ export function AdminMatchesModule({
         matchId: scoreModal.match.id,
         homeScore: Number(homeScore),
         awayScore: Number(awayScore),
-        summary,
       };
 
       const result =
@@ -178,7 +169,7 @@ export function AdminMatchesModule({
         onSubmit={handleCreateMatch}
         className="mt-5 grid grid-cols-1 gap-3 rounded-2xl border border-[#1E5631]/45 bg-[#07130C]/90 p-4 md:grid-cols-12 md:items-end"
       >
-        <div className="md:col-span-3">
+        <div className="md:col-span-5">
           <label
             htmlFor={opponentId}
             className="block text-[10px] font-bold tracking-[0.14em] text-[#A3B8AC] uppercase"
@@ -230,34 +221,6 @@ export function AdminMatchesModule({
           />
         </div>
 
-        <div className="md:col-span-2">
-          <label
-            htmlFor={matchdayId}
-            className="block text-[10px] font-bold tracking-[0.14em] text-[#A3B8AC] uppercase"
-          >
-            JORNADA / SEDE
-          </label>
-          <div className="mt-1.5 flex gap-1.5">
-            <input
-              id={matchdayId}
-              type="number"
-              min={1}
-              max={99}
-              value={matchday}
-              onChange={(e) => setMatchday(e.target.value)}
-              placeholder="J#"
-              className="w-16 rounded-xl border border-[#1E5631]/60 bg-[#0C1D14] px-2.5 py-2.5 text-xs text-white placeholder:text-[#A3B8AC]/50 focus:border-[#4ADE80] focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setIsHome((prev) => !prev)}
-              className="flex-1 rounded-xl border border-[#1E5631]/60 bg-[#0C1D14] px-2.5 py-2.5 text-[11px] font-bold text-[#4ADE80]"
-            >
-              {isHome ? "Local" : "Visita"}
-            </button>
-          </div>
-        </div>
-
         <div className="md:col-span-3">
           <button
             type="submit"
@@ -284,17 +247,13 @@ export function AdminMatchesModule({
             >
               <div>
                 <p className="text-[10px] font-bold tracking-[0.14em] text-[#4ADE80] uppercase">
-                  {idx === 0
-                    ? `ACTIVO EN CUENTA REGRESIVA • J${match.matchday ?? "-"}`
-                    : `PROGRAMADO • J${match.matchday ?? "-"}`}
+                  {idx === 0 ? "ACTIVO EN CUENTA REGRESIVA" : "PROGRAMADO"}
                 </p>
                 <p className="mt-0.5 text-sm font-extrabold text-white">
-                  {match.is_home
-                    ? `Mosquitos Laguna vs ${match.opponent}`
-                    : `${match.opponent} vs Mosquitos Laguna`}
+                  Mosquitos Laguna vs {match.opponent}
                 </p>
                 <p className="mt-0.5 text-xs text-[#A3B8AC]">
-                  {formatAdminDateTime(match.kickoff_at)}
+                  {formatAdminDateTime(match.match_date)}
                 </p>
               </div>
 
@@ -372,12 +331,11 @@ export function AdminMatchesModule({
                   >
                     <div>
                       <p className="text-xs font-extrabold text-white">
-                        {match.is_home
-                          ? `Mosquitos ${match.home_score ?? 0} - ${match.away_score ?? 0} ${match.opponent}`
-                          : `${match.opponent} ${match.home_score ?? 0} - ${match.away_score ?? 0} Mosquitos`}
+                        Mosquitos {match.home_score ?? 0} -{" "}
+                        {match.away_score ?? 0} {match.opponent}
                       </p>
                       <p className="text-[11px] text-[#A3B8AC]">
-                        {formatAdminDateTime(match.kickoff_at)}
+                        {formatAdminDateTime(match.match_date)}
                       </p>
                     </div>
 
@@ -436,17 +394,13 @@ export function AdminMatchesModule({
               id={modalTitleId}
               className="mt-1 text-xl font-extrabold text-white"
             >
-              {scoreModal.match.is_home
-                ? `Mosquitos Laguna vs ${scoreModal.match.opponent}`
-                : `${scoreModal.match.opponent} vs Mosquitos Laguna`}
+              Mosquitos Laguna vs {scoreModal.match.opponent}
             </h3>
 
             <div className="mt-5 grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-[10px] font-bold tracking-wider text-[#A3B8AC] uppercase">
-                  {scoreModal.match.is_home
-                    ? "Goles Mosquitos (Local)"
-                    : `Goles ${scoreModal.match.opponent} (Local)`}
+                  Goles Mosquitos
                 </label>
                 <input
                   type="number"
@@ -461,9 +415,7 @@ export function AdminMatchesModule({
 
               <div>
                 <label className="block text-[10px] font-bold tracking-wider text-[#A3B8AC] uppercase">
-                  {scoreModal.match.is_home
-                    ? `Goles ${scoreModal.match.opponent} (Visita)`
-                    : "Goles Mosquitos (Visita)"}
+                  Goles {scoreModal.match.opponent}
                 </label>
                 <input
                   type="number"
@@ -475,20 +427,6 @@ export function AdminMatchesModule({
                   className="mt-1.5 w-full rounded-xl border border-[#1E5631]/60 bg-[#07130C] px-3.5 py-2.5 text-center text-lg font-extrabold text-white focus:border-[#4ADE80] focus:outline-none"
                 />
               </div>
-            </div>
-
-            <div className="mt-4">
-              <label className="block text-[10px] font-bold tracking-wider text-[#A3B8AC] uppercase">
-                Resumen breve (opcional)
-              </label>
-              <textarea
-                rows={2}
-                maxLength={400}
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                placeholder="Ej. Victoria sólida con goles en el segundo tiempo."
-                className="mt-1.5 w-full rounded-xl border border-[#1E5631]/60 bg-[#07130C] px-3.5 py-2.5 text-xs text-white focus:border-[#4ADE80] focus:outline-none"
-              />
             </div>
 
             <div className="mt-6 flex justify-end gap-2.5">

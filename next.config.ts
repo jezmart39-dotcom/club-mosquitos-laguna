@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   experimental: {
     turbopackPluginRuntimeStrategy: "forceWorkerThreads",
+    serverActions: {
+      bodySizeLimit: "10mb",
+    },
   },
   turbopack: {
     root: path.resolve(__dirname),

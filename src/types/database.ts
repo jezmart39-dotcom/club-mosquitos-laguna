@@ -6,7 +6,9 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
-export type MatchStatus = "scheduled" | "finished";
+export type MatchStatus = "upcoming" | "finished";
+
+export type PlayerRole = "player" | "coach";
 
 export type SubscriptionTier = "gold" | "silver" | "standard";
 
@@ -31,30 +33,21 @@ export interface Profile {
 
 export interface Match {
   id: string;
-  matchday: number | null;
-  matchday_label: string | null;
   opponent: string;
-  opponent_logo_url: string | null;
-  is_home: boolean;
-  stadium: string;
-  kickoff_at: string;
+  match_date: string;
   status: MatchStatus;
-  is_featured_countdown: boolean;
   home_score: number | null;
   away_score: number | null;
-  summary: string | null;
-  ticket_price_mxn: number;
   created_at: string;
-  updated_at: string;
 }
 
 export interface Standing {
   id: string;
   position: number;
   team_name: string;
-  is_our_club: boolean;
   goals_for: number;
   points: number;
+  is_our_team: boolean;
   wins: number;
   draws: number;
   losses: number;
@@ -64,10 +57,10 @@ export interface Standing {
 export interface Player {
   id: string;
   name: string;
-  jersey_number: number;
-  position: string | null;
+  jersey_number: number | null;
+  role: PlayerRole;
   jersey_image_url: string | null;
-  is_active: boolean;
+  bio: string | null;
   sort_order: number;
   created_at: string;
 }
@@ -76,7 +69,6 @@ export interface GalleryPhoto {
   id: string;
   image_url: string;
   caption: string | null;
-  sort_order: number;
   created_at: string;
 }
 
@@ -138,39 +130,21 @@ export interface Database {
         Row: TableRow<Match>;
         Insert: {
           id?: string;
-          matchday?: number | null;
-          matchday_label?: string | null;
           opponent: string;
-          opponent_logo_url?: string | null;
-          is_home?: boolean;
-          stadium?: string;
-          kickoff_at: string;
+          match_date: string;
           status?: MatchStatus;
-          is_featured_countdown?: boolean;
           home_score?: number | null;
           away_score?: number | null;
-          summary?: string | null;
-          ticket_price_mxn?: number;
           created_at?: string;
-          updated_at?: string;
         };
         Update: {
           id?: string;
-          matchday?: number | null;
-          matchday_label?: string | null;
           opponent?: string;
-          opponent_logo_url?: string | null;
-          is_home?: boolean;
-          stadium?: string;
-          kickoff_at?: string;
+          match_date?: string;
           status?: MatchStatus;
-          is_featured_countdown?: boolean;
           home_score?: number | null;
           away_score?: number | null;
-          summary?: string | null;
-          ticket_price_mxn?: number;
           created_at?: string;
-          updated_at?: string;
         };
         Relationships: [];
       };
@@ -180,9 +154,9 @@ export interface Database {
           id?: string;
           position: number;
           team_name: string;
-          is_our_club?: boolean;
           goals_for?: number;
           points?: number;
+          is_our_team?: boolean;
           wins?: number;
           draws?: number;
           losses?: number;
@@ -192,9 +166,9 @@ export interface Database {
           id?: string;
           position?: number;
           team_name?: string;
-          is_our_club?: boolean;
           goals_for?: number;
           points?: number;
+          is_our_team?: boolean;
           wins?: number;
           draws?: number;
           losses?: number;
@@ -207,20 +181,20 @@ export interface Database {
         Insert: {
           id?: string;
           name: string;
-          jersey_number: number;
-          position?: string | null;
+          jersey_number?: number | null;
+          role?: PlayerRole;
           jersey_image_url?: string | null;
-          is_active?: boolean;
+          bio?: string | null;
           sort_order?: number;
           created_at?: string;
         };
         Update: {
           id?: string;
           name?: string;
-          jersey_number?: number;
-          position?: string | null;
+          jersey_number?: number | null;
+          role?: PlayerRole;
           jersey_image_url?: string | null;
-          is_active?: boolean;
+          bio?: string | null;
           sort_order?: number;
           created_at?: string;
         };
@@ -232,14 +206,12 @@ export interface Database {
           id?: string;
           image_url: string;
           caption?: string | null;
-          sort_order?: number;
           created_at?: string;
         };
         Update: {
           id?: string;
           image_url?: string;
           caption?: string | null;
-          sort_order?: number;
           created_at?: string;
         };
         Relationships: [];
@@ -339,6 +311,7 @@ export interface Database {
     };
     Enums: {
       match_status: MatchStatus;
+      player_role: PlayerRole;
       subscription_tier: SubscriptionTier;
       billing_interval: BillingInterval;
       subscription_status: SubscriptionStatus;

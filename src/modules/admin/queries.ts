@@ -78,7 +78,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     client
       .from("matches")
       .select("*")
-      .order("kickoff_at", { ascending: true }),
+      .order("match_date", { ascending: true }),
     client
       .from("standings")
       .select("*")
@@ -91,7 +91,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     client
       .from("gallery_photos")
       .select("*")
-      .order("sort_order", { ascending: true }),
+      .order("created_at", { ascending: false }),
     client
       .from("subscriptions")
       .select("*")

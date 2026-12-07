@@ -157,7 +157,7 @@ export function StandingsBoard({ standings, ourClub }: StandingsBoardProps) {
               </thead>
               <tbody className="divide-y divide-[#1E5631]/25 text-sm">
                 {standings.map((team) => {
-                  const highlight = team.is_our_club;
+                  const highlight = team.is_our_team;
                   return (
                     <tr
                       key={team.id}

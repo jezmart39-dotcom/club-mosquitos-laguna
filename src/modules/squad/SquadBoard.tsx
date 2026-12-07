@@ -113,10 +113,15 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
                       {displayName}
                     </p>
                     <p className="mt-0.5 text-xs font-extrabold text-[#4ADE80]">
-                      Dorsal #{player.jersey_number}
+                      {player.jersey_number !== null
+                        ? `Dorsal #${player.jersey_number}`
+                        : "Dirección Técnica"}
                     </p>
                     <p className="mt-0.5 text-[11px] text-[#A3B8AC]">
-                      {player.position ?? "Plantilla Oficial"}
+                      {player.bio ??
+                        (player.role === "coach"
+                          ? "Director Técnico"
+                          : "Plantilla Oficial")}
                     </p>
                   </motion.div>
                 )}
@@ -138,7 +143,9 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
                 {displayName}
               </p>
               <span className="mt-1 text-sm font-extrabold text-[#4ADE80] tabular-nums">
-                #{player.jersey_number}
+                {player.jersey_number !== null
+                  ? `#${player.jersey_number}`
+                  : "DT"}
               </span>
             </motion.div>
           );

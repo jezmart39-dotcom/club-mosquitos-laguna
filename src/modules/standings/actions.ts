@@ -42,7 +42,7 @@ export async function updateClubRecordAction(input: {
 }): Promise<ActionResult<Standing>> {
   const client = await getAuthorizedAdminClient();
   if (!client) {
-    return { ok: false, error: "Acceso denegado. Solo administrador." };
+    return { ok: false, error: "No autorizado" };
   }
 
   const parsed = clubRecordSchema.safeParse(input);
@@ -57,16 +57,18 @@ export async function updateClubRecordAction(input: {
 
   const { data, error } = await client
     .from("standings")
-    .update({ wins, draws, losses })
+    .update({
+      wins: Number(wins),
+      draws: Number(draws),
+      losses: Number(losses),
+    })
     .eq("id", teamId)
     .select("*")
     .single();
 
   if (error) {
-    return {
-      ok: false,
-      error: "No se pudo actualizar el récord V/E/D del club.",
-    };
+    console.error("[standings:updateClubRecordAction] Supabase error:", error);
+    return { ok: false, error: error.message };
   }
 
   revalidateClubRoutes();
@@ -86,7 +88,7 @@ export async function updateStandingRowAction(input: {
 }): Promise<ActionResult<Standing>> {
   const client = await getAuthorizedAdminClient();
   if (!client) {
-    return { ok: false, error: "Acceso denegado. Solo administrador." };
+    return { ok: false, error: "No autorizado" };
   }
 
   const parsed = standingRowSchema.safeParse(input);
@@ -102,17 +104,18 @@ export async function updateStandingRowAction(input: {
   const { data, error } = await client
     .from("standings")
     .update({
-      position,
+      position: Number(position),
       team_name: teamName,
-      goals_for: goalsFor,
-      points,
+      goals_for: Number(goalsFor),
+      points: Number(points),
     })
     .eq("id", id)
     .select("*")
     .single();
 
   if (error) {
-    return { ok: false, error: "No se pudo actualizar la fila de la tabla." };
+    console.error("[standings:updateStandingRowAction] Supabase error:", error);
+    return { ok: false, error: error.message };
   }
 
   revalidateClubRoutes();
@@ -131,7 +134,7 @@ export async function createStandingTeamAction(input: {
 }): Promise<ActionResult<Standing>> {
   const client = await getAuthorizedAdminClient();
   if (!client) {
-    return { ok: false, error: "Acceso denegado. Solo administrador." };
+    return { ok: false, error: "No autorizado" };
   }
 
   const parsed = createStandingSchema.safeParse(input);
@@ -147,11 +150,11 @@ export async function createStandingTeamAction(input: {
   const { data, error } = await client
     .from("standings")
     .insert({
-      position,
+      position: Number(position),
       team_name: teamName,
-      is_our_club: false,
-      goals_for: goalsFor,
-      points,
+      goals_for: Number(goalsFor),
+      points: Number(points),
+      is_our_team: false,
       wins: 0,
       draws: 0,
       losses: 0,
@@ -160,10 +163,11 @@ export async function createStandingTeamAction(input: {
     .single();
 
   if (error) {
-    return {
-      ok: false,
-      error: "No se pudo agregar el equipo (verifica que el nombre sea único).",
-    };
+    console.error(
+      "[standings:createStandingTeamAction] Supabase error:",
+      error,
+    );
+    return { ok: false, error: error.message };
   }
 
   revalidateClubRoutes();
@@ -179,16 +183,24 @@ export async function deleteStandingTeamAction(
 ): Promise<ActionResult> {
   const client = await getAuthorizedAdminClient();
   if (!client) {
-    return { ok: false, error: "Acceso denegado. Solo administrador." };
+    return { ok: false, error: "No autorizado" };
   }
 
-  const { data: team } = await client
+  const { data: team, error: selectError } = await client
     .from("standings")
-    .select("is_our_club")
+    .select("is_our_team")
     .eq("id", id)
     .maybeSingle();
 
-  if (team?.is_our_club) {
+  if (selectError) {
+    console.error(
+      "[standings:deleteStandingTeamAction] Supabase select error:",
+      selectError,
+    );
+    return { ok: false, error: selectError.message };
+  }
+
+  if (team?.is_our_team) {
     return {
       ok: false,
       error: "No es posible eliminar a Club Mosquitos Laguna.",
@@ -197,7 +209,11 @@ export async function deleteStandingTeamAction(
 
   const { error } = await client.from("standings").delete().eq("id", id);
   if (error) {
-    return { ok: false, error: "No se pudo eliminar el equipo." };
+    console.error(
+      "[standings:deleteStandingTeamAction] Supabase delete error:",
+      error,
+    );
+    return { ok: false, error: error.message };
   }
 
   revalidateClubRoutes();

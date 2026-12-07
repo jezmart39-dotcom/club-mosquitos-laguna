@@ -81,9 +81,11 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
     subscription && subscription.status === "active",
   );
 
-  const folioNumber = selectedMatch
-    ? `#CML-2026-${String(selectedMatch.matchday ?? 15).padStart(2, "0")}84`
-    : "#CML-2026-884";
+  const selectedIndex = Math.max(
+    0,
+    upcomingMatches.findIndex((m) => m.id === selectedMatch?.id),
+  );
+  const folioNumber = `#CML-2026-${String(selectedIndex + 15).padStart(2, "0")}84`;
 
   const scrollCarousel = (direction: "left" | "right") => {
     if (!carouselRef.current) return;
@@ -103,7 +105,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
     setTicketFeedback(
       hasActiveSubscription
         ? `Boleto gratuito de abonado previsualizado para vs ${match.opponent}.`
-        : `Boleto seleccionado para vs ${match.opponent} ($${match.ticket_price_mxn} MXN). Checkout Stripe listo en Fase 4.`,
+        : `Boleto seleccionado para vs ${match.opponent} ($5 MXN). Checkout Stripe listo en Fase 4.`,
     );
   };
 
@@ -140,7 +142,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
   };
 
   const ticketDateParts = selectedMatch
-    ? formatTicketParts(selectedMatch.kickoff_at)
+    ? formatTicketParts(selectedMatch.match_date)
     : { date: "12 DIC 26", time: "20:00 HRS" };
 
   return (
@@ -207,7 +209,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-bold tracking-[0.14em] text-[#4ADE80] uppercase">
-                    {match.matchday_label ?? `JORNADA ${match.matchday ?? "-"}`}
+                    PRÓXIMO ENCUENTRO
                   </span>
                   <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#1E5631]/60 bg-[#07130C] text-[10px] font-bold text-[#A3B8AC]">
                     {match.opponent.slice(0, 2).toUpperCase()}
@@ -218,13 +220,13 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
                   vs {match.opponent}
                 </h3>
                 <p className="mt-1 text-xs text-[#A3B8AC]">
-                  {formatCardDateTime(match.kickoff_at)}
+                  {formatCardDateTime(match.match_date)}
                 </p>
 
                 <p className="mt-3 text-xs font-extrabold text-[#4ADE80]">
                   {hasActiveSubscription
                     ? "Gratis — Abonado"
-                    : `$${match.ticket_price_mxn} MXN (Gratis para Abonados)`}
+                    : "$5 MXN (Gratis para Abonados)"}
                 </p>
               </div>
 
@@ -343,8 +345,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
 
               <div className="my-4">
                 <p className="text-[10px] font-semibold tracking-[0.12em] text-[#A3B8AC] uppercase">
-                  {selectedMatch?.matchday_label ?? "JORNADA 15"} •{" "}
-                  {selectedMatch?.stadium ?? "ESTADIO TERRITORIO SANTOS MOSQUITOS"}
+                  ESTADIO TERRITORIO SANTOS MOSQUITOS
                 </p>
                 <p className="mt-1 text-lg font-black tracking-tight text-white uppercase sm:text-xl">
                   MOSQUITOS VS{" "}

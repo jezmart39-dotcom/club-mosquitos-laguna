@@ -2,7 +2,7 @@ import { useId } from "react";
 
 interface JerseyBackSvgProps {
   playerName: string;
-  jerseyNumber: number;
+  jerseyNumber: number | null;
   jerseyImageUrl?: string | null;
 }
 
@@ -26,15 +26,16 @@ export function JerseyBackSvg({
     );
   }
 
+  const dorsalDisplay = jerseyNumber !== null ? String(jerseyNumber) : "DT";
   const backLabel = playerName.trim().split(/\s+/)[0]?.toUpperCase() ?? "";
-  const numberSize = String(jerseyNumber).length >= 3 ? 21 : 25;
+  const numberSize = dorsalDisplay.length >= 3 ? 21 : 25;
 
   return (
     <svg
       viewBox="0 0 112 108"
       className="h-20 w-20 drop-shadow-[0_6px_16px_rgba(0,0,0,0.5)]"
       role="img"
-      aria-label={`Parte trasera de camiseta de ${playerName} dorsal ${jerseyNumber}`}
+      aria-label={`Parte trasera de camiseta de ${playerName} dorsal ${dorsalDisplay}`}
     >
       <defs>
         <clipPath id={clipId}>
@@ -112,7 +113,7 @@ export function JerseyBackSvg({
         fontWeight="900"
         letterSpacing="-0.5"
       >
-        {jerseyNumber}
+        {dorsalDisplay}
       </text>
     </svg>
   );

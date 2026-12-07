@@ -12,6 +12,13 @@ import {
 } from "@/modules/squad/actions";
 import type { GalleryPhoto, Player } from "@/types/database";
 
+const MAX_CLUB_MEDIA_BYTES = 8 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
 interface AdminSquadModuleProps {
   players: Player[];
   galleryPhotos: GalleryPhoto[];
@@ -42,6 +49,16 @@ export function AdminSquadModule({
   const galleryFileRef = useRef<HTMLInputElement>(null);
   const modalTitleId = useId();
 
+  const validateImageFile = (file: File): string | null => {
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      return "Formato no permitido. Usa únicamente JPG, PNG o WebP.";
+    }
+    if (file.size > MAX_CLUB_MEDIA_BYTES) {
+      return "La imagen supera el límite máximo permitido de 8 MB.";
+    }
+    return null;
+  };
+
   const openCreatePlayer = () => {
     setName("");
     setJerseyNumber("10");
@@ -51,11 +68,12 @@ export function AdminSquadModule({
   };
 
   const openEditPlayer = (player: Player) => {
-    const isCoach = Boolean(player.position?.startsWith("DT"));
     setName(player.name);
-    setJerseyNumber(String(player.jersey_number));
-    setRole(isCoach ? "coach" : "player");
-    setBio(player.position?.replace(/^DT\s*•?\s*/i, "") ?? "");
+    setJerseyNumber(
+      player.jersey_number !== null ? String(player.jersey_number) : "",
+    );
+    setRole(player.role);
+    setBio(player.bio ?? "");
     setPlayerModal({ mode: "edit", player });
   };
 
@@ -63,15 +81,26 @@ export function AdminSquadModule({
     event.preventDefault();
     if (!playerModal) return;
 
+    if (playerModal.mode === "create") {
+      const file = jerseyFileRef.current?.files?.[0];
+      if (file && file.size > 0) {
+        const validationError = validateImageFile(file);
+        if (validationError) {
+          onNotify("error", validationError);
+          return;
+        }
+      }
+    }
+
     startTransition(async () => {
       if (playerModal.mode === "create") {
         const formData = new FormData();
         formData.set("name", name);
-        formData.set("jerseyNumber", jerseyNumber);
         formData.set("role", role);
+        formData.set("jerseyNumber", jerseyNumber.trim());
         formData.set("bio", bio);
         const file = jerseyFileRef.current?.files?.[0];
-        if (file) {
+        if (file && file.size > 0) {
           formData.set("jerseyFile", file);
         }
 
@@ -82,10 +111,12 @@ export function AdminSquadModule({
         }
         onNotify("success", result.message ?? "Jugador agregado.");
       } else {
+        const parsedJersey =
+          jerseyNumber.trim() === "" ? null : Number(jerseyNumber);
         const result = await updatePlayerAction({
           id: playerModal.player.id,
           name,
-          jerseyNumber: Number(jerseyNumber),
+          jerseyNumber: parsedJersey,
           role,
           bio,
         });
@@ -116,6 +147,12 @@ export function AdminSquadModule({
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
+
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      onNotify("error", validationError);
+      return;
+    }
 
     startTransition(async () => {
       const formData = new FormData();
@@ -199,15 +236,17 @@ export function AdminSquadModule({
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="text-sm font-extrabold text-[#4ADE80] tabular-nums">
-                      #{player.jersey_number}
+                      {player.jersey_number !== null
+                        ? `#${player.jersey_number}`
+                        : "DT"}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-white">
                         {player.name}
                       </p>
-                      {player.position && (
+                      {(player.bio || player.role === "coach") && (
                         <p className="truncate text-[11px] text-[#A3B8AC]">
-                          {player.position}
+                          {player.bio ?? "Director Técnico"}
                         </p>
                       )}
                     </div>
@@ -252,14 +291,14 @@ export function AdminSquadModule({
         {/* Gallery Photos */}
         <div>
           <p className="text-[11px] font-bold tracking-[0.14em] text-[#A3B8AC] uppercase">
-            FOTOS DE GALERÍA ({galleryPhotos.length})
+            FOTOS DE GALERÍA ({galleryPhotos.length}) · MÁX. 8 MB
           </p>
 
           <div className="mt-3 grid grid-cols-2 gap-3">
             {galleryPhotos.length === 0 ? (
               <div className="col-span-2 rounded-xl border border-[#1E5631]/30 bg-[#07130C]/60 px-4 py-10 text-center text-xs text-[#A3B8AC]">
                 Usa el botón &ldquo;Subir foto&rdquo; para cargar imágenes de la
-                galería del club.
+                galería del club (JPG/PNG/WebP, máx. 8 MB).
               </div>
             ) : (
               galleryPhotos.map((photo) => (
@@ -325,15 +364,18 @@ export function AdminSquadModule({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[10px] font-bold tracking-wider text-[#A3B8AC] uppercase">
-                    Número de Dorsal
+                    {role === "coach"
+                      ? "Dorsal (opcional DT)"
+                      : "Número de Dorsal"}
                   </label>
                   <input
                     type="number"
                     min={0}
                     max={999}
-                    required
+                    required={role === "player"}
                     value={jerseyNumber}
                     onChange={(e) => setJerseyNumber(e.target.value)}
+                    placeholder={role === "coach" ? "Opcional" : "10"}
                     className="mt-1.5 w-full rounded-xl border border-[#1E5631]/60 bg-[#07130C] px-3.5 py-2.5 text-sm text-white"
                   />
                 </div>
@@ -344,9 +386,13 @@ export function AdminSquadModule({
                   </label>
                   <select
                     value={role}
-                    onChange={(e) =>
-                      setRole(e.target.value as "player" | "coach")
-                    }
+                    onChange={(e) => {
+                      const nextRole = e.target.value as "player" | "coach";
+                      setRole(nextRole);
+                      if (nextRole === "coach" && jerseyNumber === "10") {
+                        setJerseyNumber("");
+                      }
+                    }}
                     className="mt-1.5 w-full rounded-xl border border-[#1E5631]/60 bg-[#07130C] px-3 py-2.5 text-sm text-white"
                   >
                     <option value="player">Jugador</option>
@@ -372,7 +418,7 @@ export function AdminSquadModule({
               {playerModal.mode === "create" && (
                 <div>
                   <label className="block text-[10px] font-bold tracking-wider text-[#A3B8AC] uppercase">
-                    Imagen de camiseta (opcional)
+                    Imagen de camiseta (opcional · máx. 8 MB)
                   </label>
                   <input
                     ref={jerseyFileRef}
