@@ -2,8 +2,10 @@
 
 import { z } from "zod";
 import {
+  deleteClubMediaByUrl,
   getAuthorizedAdminClient,
   revalidateClubRoutes,
+  uploadClubMedia,
   type ActionResult,
 } from "@/lib/supabase/admin-action";
 import type { Standing } from "@/types/database";
@@ -126,23 +128,37 @@ export async function updateStandingRowAction(input: {
   };
 }
 
-export async function createStandingTeamAction(input: {
-  position: number;
-  teamName: string;
-  goalsFor: number;
-  points: number;
-}): Promise<ActionResult<Standing>> {
+export async function createStandingTeamAction(
+  formData: FormData,
+): Promise<ActionResult<Standing>> {
   const client = await getAuthorizedAdminClient();
   if (!client) {
     return { ok: false, error: "No autorizado" };
   }
 
-  const parsed = createStandingSchema.safeParse(input);
+  const parsed = createStandingSchema.safeParse({
+    position: formData.get("position"),
+    teamName: formData.get("teamName"),
+    goalsFor: formData.get("goalsFor"),
+    points: formData.get("points"),
+  });
+
   if (!parsed.success) {
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Datos del equipo inválidos.",
     };
+  }
+
+  let logoUrl: string | null = null;
+  const logoFile = formData.get("logoFile");
+
+  if (logoFile instanceof File && logoFile.size > 0) {
+    const uploadResult = await uploadClubMedia(client, logoFile, "team-logos");
+    if ("error" in uploadResult) {
+      return { ok: false, error: uploadResult.error };
+    }
+    logoUrl = uploadResult.url;
   }
 
   const { position, teamName, goalsFor, points } = parsed.data;
@@ -154,6 +170,7 @@ export async function createStandingTeamAction(input: {
       team_name: teamName,
       goals_for: Number(goalsFor),
       points: Number(points),
+      logo_url: logoUrl,
       is_our_team: false,
       wins: 0,
       draws: 0,
@@ -178,6 +195,61 @@ export async function createStandingTeamAction(input: {
   };
 }
 
+export async function uploadStandingLogoAction(
+  formData: FormData,
+): Promise<ActionResult<Standing>> {
+  const client = await getAuthorizedAdminClient();
+  if (!client) {
+    return { ok: false, error: "No autorizado" };
+  }
+
+  const teamId = formData.get("teamId");
+  const file = formData.get("file");
+
+  if (typeof teamId !== "string" || !teamId) {
+    return { ok: false, error: "Equipo inválido." };
+  }
+
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, error: "Selecciona una imagen válida." };
+  }
+
+  const { data: existingTeam } = await client
+    .from("standings")
+    .select("logo_url")
+    .eq("id", teamId)
+    .maybeSingle();
+
+  const uploadResult = await uploadClubMedia(client, file, "team-logos");
+  if ("error" in uploadResult) {
+    return { ok: false, error: uploadResult.error };
+  }
+
+  const { data, error } = await client
+    .from("standings")
+    .update({ logo_url: uploadResult.url })
+    .eq("id", teamId)
+    .select("*")
+    .single();
+
+  if (error) {
+    console.error(
+      "[standings:uploadStandingLogoAction] Supabase update error:",
+      error,
+    );
+    return { ok: false, error: error.message };
+  }
+
+  await deleteClubMediaByUrl(client, existingTeam?.logo_url);
+
+  revalidateClubRoutes();
+  return {
+    ok: true,
+    message: "Escudo del equipo actualizado.",
+    data,
+  };
+}
+
 export async function deleteStandingTeamAction(
   id: string,
 ): Promise<ActionResult> {
@@ -188,7 +260,7 @@ export async function deleteStandingTeamAction(
 
   const { data: team, error: selectError } = await client
     .from("standings")
-    .select("is_our_team")
+    .select("is_our_team, logo_url")
     .eq("id", id)
     .maybeSingle();
 
@@ -215,6 +287,8 @@ export async function deleteStandingTeamAction(
     );
     return { ok: false, error: error.message };
   }
+
+  await deleteClubMediaByUrl(client, team?.logo_url);
 
   revalidateClubRoutes();
   return { ok: true, message: "Equipo eliminado de la tabla." };

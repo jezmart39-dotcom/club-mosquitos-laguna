@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
-import { Plus, Save, Trash2 } from "lucide-react";
+import { useId, useRef, useState, useTransition } from "react";
+import { Plus, Save, Shield, Trash2, Upload } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
 import {
@@ -9,8 +9,17 @@ import {
   deleteStandingTeamAction,
   updateClubRecordAction,
   updateStandingRowAction,
+  uploadStandingLogoAction,
 } from "@/modules/standings/actions";
 import type { Standing } from "@/types/database";
+
+const MAX_LOGO_BYTES = 8 * 1024 * 1024;
+const ALLOWED_LOGO_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/svg+xml",
+]);
 
 interface AdminStandingsModuleProps {
   standings: Standing[];
@@ -42,7 +51,19 @@ export function AdminStandingsModule({
   const [newGf, setNewGf] = useState("0");
   const [newPts, setNewPts] = useState("0");
 
+  const newLogoInputRef = useRef<HTMLInputElement>(null);
+  const rowLogoInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const addModalTitleId = useId();
+
+  const validateLogoFile = (file: File): string | null => {
+    if (!ALLOWED_LOGO_TYPES.has(file.type)) {
+      return "Formato no permitido. Usa JPG, PNG, WebP o SVG.";
+    }
+    if (file.size > MAX_LOGO_BYTES) {
+      return "El escudo supera el límite máximo permitido de 8 MB.";
+    }
+    return null;
+  };
 
   const getDraft = (row: Standing): RowDraft =>
     drafts[row.id] ?? {
@@ -107,13 +128,27 @@ export function AdminStandingsModule({
 
   const handleCreateTeam = (event: React.FormEvent) => {
     event.preventDefault();
+
+    const logoFile = newLogoInputRef.current?.files?.[0];
+    if (logoFile && logoFile.size > 0) {
+      const validationError = validateLogoFile(logoFile);
+      if (validationError) {
+        onNotify("error", validationError);
+        return;
+      }
+    }
+
     startTransition(async () => {
-      const result = await createStandingTeamAction({
-        position: Number(newPos),
-        teamName: newTeam,
-        goalsFor: Number(newGf),
-        points: Number(newPts),
-      });
+      const formData = new FormData();
+      formData.set("position", newPos);
+      formData.set("teamName", newTeam);
+      formData.set("goalsFor", newGf);
+      formData.set("points", newPts);
+      if (logoFile && logoFile.size > 0) {
+        formData.set("logoFile", logoFile);
+      }
+
+      const result = await createStandingTeamAction(formData);
 
       if (!result.ok) {
         onNotify("error", result.error ?? "No se pudo agregar el equipo.");
@@ -121,8 +156,39 @@ export function AdminStandingsModule({
       }
 
       setNewTeam("");
+      if (newLogoInputRef.current) {
+        newLogoInputRef.current.value = "";
+      }
       setAddModalOpen(false);
       onNotify("success", result.message ?? "Equipo agregado.");
+    });
+  };
+
+  const handleRowLogoUpload = (
+    teamId: string,
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    const validationError = validateLogoFile(file);
+    if (validationError) {
+      onNotify("error", validationError);
+      return;
+    }
+
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("teamId", teamId);
+      formData.set("file", file);
+
+      const result = await uploadStandingLogoAction(formData);
+      if (!result.ok) {
+        onNotify("error", result.error ?? "No se pudo subir el escudo.");
+        return;
+      }
+      onNotify("success", result.message ?? "Escudo actualizado.");
     });
   };
 
@@ -148,7 +214,8 @@ export function AdminStandingsModule({
             Editor de Tabla de Posiciones
           </h2>
           <p className="mt-1 text-xs text-[#A3B8AC]">
-            Actualiza Posición, V/E/D de Mosquitos Laguna, GF y PTS inline.
+            Actualiza Posición, Escudo, V/E/D de Mosquitos Laguna, GF y PTS
+            inline.
           </p>
         </div>
 
@@ -218,12 +285,18 @@ export function AdminStandingsModule({
       )}
 
       {/* Inline League Standings Table (NO goal difference) */}
-      <div className="custom-scrollbar mt-5 overflow-x-auto rounded-2xl border border-[#1E5631]/40 bg-[#07130C]/75">
-        <table className="w-full min-w-[600px] border-collapse text-left text-xs">
+      <div
+        data-lenis-prevent
+        className="custom-scrollbar mt-5 overflow-x-auto rounded-2xl border border-[#1E5631]/40 bg-[#07130C]/75"
+      >
+        <table className="w-full min-w-[660px] border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-[#1E5631]/40 text-[10px] font-bold tracking-[0.14em] text-[#A3B8AC] uppercase">
               <th scope="col" className="px-4 py-3.5">
                 POSICIÓN
+              </th>
+              <th scope="col" className="px-4 py-3.5">
+                ESCUDO
               </th>
               <th scope="col" className="px-4 py-3.5">
                 EQUIPO
@@ -243,7 +316,7 @@ export function AdminStandingsModule({
             {standings.length === 0 ? (
               <tr>
                 <td
-                  colSpan={5}
+                  colSpan={6}
                   className="px-4 py-6 text-center text-xs text-[#A3B8AC]"
                 >
                   Aún no hay equipos registrados en la tabla `standings`.
@@ -255,9 +328,7 @@ export function AdminStandingsModule({
                 return (
                   <tr
                     key={row.id}
-                    className={cn(
-                      row.is_our_team && "bg-[#00A84F]/10",
-                    )}
+                    className={cn(row.is_our_team && "bg-[#00A84F]/10")}
                   >
                     <td className="px-4 py-2.5">
                       <input
@@ -271,6 +342,43 @@ export function AdminStandingsModule({
                         }
                         className="w-14 rounded-lg border border-[#1E5631]/55 bg-[#0C1D14] px-2 py-1.5 text-center font-bold text-white focus:border-[#4ADE80] focus:outline-none"
                       />
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        {row.logo_url ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={row.logo_url}
+                            alt={`Escudo de ${row.team_name}`}
+                            className="h-7 w-7 shrink-0 rounded-full border border-[#1E5631]/60 bg-[#0C1D14] object-contain p-0.5"
+                          />
+                        ) : (
+                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#1E5631]/55 bg-[#0C1D14] text-[#A3B8AC]/70">
+                            <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                        )}
+                        <input
+                          ref={(el) => {
+                            rowLogoInputRefs.current[row.id] = el;
+                          }}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                          onChange={(e) => handleRowLogoUpload(row.id, e)}
+                          className="sr-only"
+                        />
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() =>
+                            rowLogoInputRefs.current[row.id]?.click()
+                          }
+                          aria-label={`Subir escudo de ${row.team_name}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-[#1E5631]/65 bg-[#0C1D14] px-2.5 py-1 text-[10px] font-semibold text-[#A3B8AC] transition hover:border-[#4ADE80]/60 hover:text-white"
+                        >
+                          <Upload className="h-3 w-3 text-[#4ADE80]" aria-hidden="true" />
+                          <span>Logo</span>
+                        </button>
+                      </div>
                     </td>
                     <td className="px-4 py-2.5">
                       <input
@@ -412,6 +520,18 @@ export function AdminStandingsModule({
                   className="mt-1.5 w-full rounded-xl border border-[#1E5631]/60 bg-[#07130C] px-3 py-2.5 text-sm text-white"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold tracking-wider text-[#A3B8AC] uppercase">
+                Escudo / Logo del equipo (opcional · máx. 8 MB)
+              </label>
+              <input
+                ref={newLogoInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                className="mt-1.5 block w-full text-xs text-[#A3B8AC] file:mr-3 file:rounded-full file:border-0 file:bg-[#00A84F]/20 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#4ADE80]"
+              />
             </div>
           </div>
 

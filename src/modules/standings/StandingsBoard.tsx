@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { motion } from "framer-motion";
+import { Shield } from "lucide-react";
 import { ClubCrest } from "@/components/ui/ClubCrest";
 import { cn } from "@/lib/utils";
 import type { Standing } from "@/types/database";
@@ -80,7 +81,18 @@ export function StandingsBoard({ standings, ourClub }: StandingsBoardProps) {
 
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <ClubCrest size="md" />
+              {ourClub?.logo_url ? (
+                <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#1E5631]/60 bg-[#07130C] p-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={ourClub.logo_url}
+                    alt={ourClub.team_name}
+                    className="h-full w-full object-contain"
+                  />
+                </span>
+              ) : (
+                <ClubCrest size="md" />
+              )}
               <div>
                 <p className="text-[11px] font-bold tracking-[0.14em] text-[#4ADE80] uppercase">
                   POSICIÓN ACTUAL
@@ -131,6 +143,7 @@ export function StandingsBoard({ standings, ourClub }: StandingsBoardProps) {
           <div
             tabIndex={0}
             role="region"
+            data-lenis-prevent
             aria-labelledby={tableHeadingId}
             className="custom-scrollbar overflow-x-auto"
           >
@@ -184,7 +197,20 @@ export function StandingsBoard({ standings, ourClub }: StandingsBoardProps) {
                         )}
                       >
                         <span className="inline-flex items-center gap-2.5">
-                          {highlight && <ClubCrest size="sm" className="h-6 w-6" />}
+                          {team.logo_url ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={team.logo_url}
+                              alt={`Escudo de ${team.team_name}`}
+                              className="h-7 w-7 shrink-0 rounded-full border border-[#1E5631]/55 bg-[#07130C] object-contain p-0.5"
+                            />
+                          ) : highlight ? (
+                            <ClubCrest size="sm" className="h-7 w-7" />
+                          ) : (
+                            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#1E5631]/45 bg-[#07130C] text-[#A3B8AC]/70">
+                              <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                            </span>
+                          )}
                           <span>{team.team_name}</span>
                         </span>
                       </th>

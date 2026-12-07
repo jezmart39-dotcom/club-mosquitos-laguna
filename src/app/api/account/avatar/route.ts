@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
@@ -51,7 +52,8 @@ export async function POST(request: Request) {
     const filePath = `${user.id}/avatar-${Date.now()}.${extension}`;
     const buffer = new Uint8Array(await file.arrayBuffer());
 
-    const { error: uploadError } = await supabase.storage
+    const adminClient = createAdminClient();
+    const { error: uploadError } = await adminClient.storage
       .from("avatars")
       .upload(filePath, buffer, {
         contentType: file.type,
@@ -59,40 +61,83 @@ export async function POST(request: Request) {
       });
 
     if (uploadError) {
+      console.error("[account:avatar] storage upload error:", uploadError);
       return NextResponse.json(
-        { error: "No se pudo subir la foto al almacenamiento." },
+        { error: uploadError.message },
         { status: 500 },
       );
     }
 
     const {
       data: { publicUrl },
-    } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    } = adminClient.storage.from("avatars").getPublicUrl(filePath);
 
-    const { data: profile, error: profileError } = await supabase
+    const avatarUrl = `${publicUrl}?t=${Date.now()}`;
+    const nowIso = new Date().toISOString();
+
+    const { data: existingProfile, error: selectError } = await adminClient
       .from("profiles")
-      .upsert(
-        {
-          id: user.id,
-          email: user.email ?? "",
-          avatar_url: publicUrl,
-        },
-        { onConflict: "id" },
-      )
-      .select("*")
-      .single();
+      .select("id")
+      .eq("id", user.id)
+      .maybeSingle();
 
-    if (profileError) {
+    if (selectError) {
+      console.error("[account:avatar] profile select error:", selectError);
       return NextResponse.json(
-        { error: "La imagen subió, pero no se pudo actualizar tu perfil." },
+        { error: selectError.message },
         { status: 500 },
       );
     }
 
-    return NextResponse.json({ avatarUrl: publicUrl, profile });
-  } catch {
+    let profileResult;
+    if (existingProfile) {
+      profileResult = await adminClient
+        .from("profiles")
+        .update({
+          avatar_url: avatarUrl,
+          updated_at: nowIso,
+        })
+        .eq("id", user.id)
+        .select("*")
+        .single();
+    } else {
+      profileResult = await adminClient
+        .from("profiles")
+        .upsert(
+          {
+            id: user.id,
+            email: user.email ?? "",
+            avatar_url: avatarUrl,
+            updated_at: nowIso,
+          },
+          { onConflict: "id" },
+        )
+        .select("*")
+        .single();
+    }
+
+    if (profileResult.error) {
+      console.error(
+        "[account:avatar] profile update error:",
+        profileResult.error,
+      );
+      return NextResponse.json(
+        { error: profileResult.error.message },
+        { status: 500 },
+      );
+    }
+
+    return NextResponse.json({
+      avatarUrl,
+      profile: profileResult.data,
+    });
+  } catch (error) {
+    console.error("[account:avatar] unexpected error:", error);
     return NextResponse.json(
-      { error: "Error al subir el avatar." },
+      {
+        error:
+          error instanceof Error ? error.message : "Error al subir el avatar.",
+      },
       { status: 500 },
     );
   }

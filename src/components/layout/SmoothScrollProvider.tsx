@@ -13,10 +13,12 @@ import { MotionConfig } from "framer-motion";
 
 interface SmoothScrollContextValue {
   scrollTo: (target: string | number | HTMLElement) => void;
+  acquireScrollLock: () => () => void;
 }
 
 const SmoothScrollContext = createContext<SmoothScrollContextValue>({
   scrollTo: () => {},
+  acquireScrollLock: () => () => {},
 });
 
 export function useSmoothScroll() {
@@ -25,6 +27,7 @@ export function useSmoothScroll() {
 
 export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   const lenisRef = useRef<Lenis | null>(null);
+  const lockCountRef = useRef(0);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
@@ -40,9 +43,14 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       touchMultiplier: 1.5,
+      allowNestedScroll: true,
+      prevent: (node) => Boolean(node.closest("[data-lenis-prevent]")),
     });
 
     lenisRef.current = lenis;
+    if (lockCountRef.current > 0) {
+      lenis.stop();
+    }
 
     let rafId = 0;
     const raf = (time: number) => {
@@ -55,6 +63,23 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       cancelAnimationFrame(rafId);
       lenis.destroy();
       lenisRef.current = null;
+    };
+  }, []);
+
+  const acquireScrollLock = useCallback(() => {
+    lockCountRef.current += 1;
+    if (lockCountRef.current === 1) {
+      lenisRef.current?.stop();
+    }
+
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      lockCountRef.current = Math.max(0, lockCountRef.current - 1);
+      if (lockCountRef.current === 0) {
+        lenisRef.current?.start();
+      }
     };
   }, []);
 
@@ -96,7 +121,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <SmoothScrollContext.Provider value={{ scrollTo }}>
+      <SmoothScrollContext.Provider value={{ scrollTo, acquireScrollLock }}>
         {children}
       </SmoothScrollContext.Provider>
     </MotionConfig>

@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
@@ -57,6 +58,7 @@ export function AccountModal() {
     signOut,
   } = useAccount();
 
+  const router = useRouter();
   const titleId = useId();
   const usernameInputId = useId();
   const emailInputId = useId();
@@ -203,7 +205,8 @@ export function AccountModal() {
       }
 
       setAccountState({ profile: data.profile });
-      setUsernameDraft(null);
+      await refreshAccount();
+      router.refresh();
       setStatusMessage({
         type: "success",
         text: "Foto de perfil actualizada.",

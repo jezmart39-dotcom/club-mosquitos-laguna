@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminEmail } from "@/lib/supabase/is-admin";
+import { createClient } from "@/lib/supabase/server";
 
 const updateProfileSchema = z.object({
   username: z
@@ -40,12 +41,26 @@ export async function GET() {
         .maybeSingle(),
     ]);
 
+    const rawProfile = profileRes.data as
+      | (Record<string, unknown> & {
+          full_name?: string | null;
+          username?: string | null;
+        })
+      | null;
+
+    const normalizedProfile = rawProfile
+      ? {
+          ...rawProfile,
+          full_name: rawProfile.full_name ?? rawProfile.username ?? null,
+        }
+      : null;
+
     return NextResponse.json({
       user: {
         id: user.id,
         email: user.email ?? "",
       },
-      profile: profileRes.data ?? null,
+      profile: normalizedProfile,
       subscription: subRes.data ?? null,
       isAdmin: isAdminEmail(user.email),
     });
@@ -84,13 +99,17 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const { data: profile, error: updateError } = await supabase
+    const adminClient = createAdminClient();
+    const nowIso = new Date().toISOString();
+
+    const { data: profile, error: updateError } = await adminClient
       .from("profiles")
       .upsert(
         {
           id: user.id,
           email: user.email ?? "",
           full_name: parsed.data.username,
+          updated_at: nowIso,
         },
         { onConflict: "id" },
       )
@@ -98,16 +117,23 @@ export async function PATCH(request: Request) {
       .single();
 
     if (updateError) {
+      console.error("[account:profile] upsert error:", updateError);
       return NextResponse.json(
-        { error: "No se pudo guardar el nombre de usuario." },
+        { error: updateError.message },
         { status: 500 },
       );
     }
 
     return NextResponse.json({ profile });
-  } catch {
+  } catch (error) {
+    console.error("[account:profile] unexpected error:", error);
     return NextResponse.json(
-      { error: "Error al procesar la actualización de perfil." },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Error al procesar la actualización de perfil.",
+      },
       { status: 500 },
     );
   }

@@ -18,6 +18,7 @@ const FALLBACK_STANDINGS: Standing[] = [
     wins: 12,
     draws: 2,
     losses: 2,
+    logo_url: null,
     updated_at: "2026-12-01T00:00:00Z",
   },
   {
@@ -30,6 +31,7 @@ const FALLBACK_STANDINGS: Standing[] = [
     wins: 11,
     draws: 3,
     losses: 2,
+    logo_url: null,
     updated_at: "2026-12-01T00:00:00Z",
   },
   {
@@ -42,6 +44,7 @@ const FALLBACK_STANDINGS: Standing[] = [
     wins: 10,
     draws: 3,
     losses: 3,
+    logo_url: null,
     updated_at: "2026-12-01T00:00:00Z",
   },
   {
@@ -54,6 +57,7 @@ const FALLBACK_STANDINGS: Standing[] = [
     wins: 9,
     draws: 2,
     losses: 5,
+    logo_url: null,
     updated_at: "2026-12-01T00:00:00Z",
   },
   {
@@ -66,6 +70,7 @@ const FALLBACK_STANDINGS: Standing[] = [
     wins: 7,
     draws: 3,
     losses: 6,
+    logo_url: null,
     updated_at: "2026-12-01T00:00:00Z",
   },
   {
@@ -78,6 +83,7 @@ const FALLBACK_STANDINGS: Standing[] = [
     wins: 6,
     draws: 3,
     losses: 7,
+    logo_url: null,
     updated_at: "2026-12-01T00:00:00Z",
   },
 ];

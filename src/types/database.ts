@@ -51,6 +51,7 @@ export interface Standing {
   wins: number;
   draws: number;
   losses: number;
+  logo_url: string | null;
   updated_at: string;
 }
 
@@ -160,6 +161,7 @@ export interface Database {
           wins?: number;
           draws?: number;
           losses?: number;
+          logo_url?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -172,6 +174,7 @@ export interface Database {
           wins?: number;
           draws?: number;
           losses?: number;
+          logo_url?: string | null;
           updated_at?: string;
         };
         Relationships: [];

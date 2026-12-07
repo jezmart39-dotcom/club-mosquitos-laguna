@@ -85,7 +85,7 @@ body {
 }
 
 .custom-scrollbar {
-  scrollbar-color: #1e5631 #07130c;
+  scrollbar-color: #16a34a #07130c;
   scrollbar-width: thin;
 }
 
@@ -95,16 +95,17 @@ body {
   }
 
   .custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
   }
 
   .custom-scrollbar::-webkit-scrollbar-track {
     background: #07130c;
+    border-radius: 9999px;
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #1e5631;
+    background: #16a34a;
     border-radius: 9999px;
   }
 }

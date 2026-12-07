@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Award, CheckCircle2, CreditCard, Lock, ShieldCheck, Ticket } from "lucide-react";
+import { Award, CheckCircle2, ShieldCheck, Ticket } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
 import { useAccount } from "@/modules/account/AccountProvider";
@@ -268,30 +268,51 @@ export function SubscriptionsBoard() {
         })}
       </div>
 
-      {/* SSL & Payment badges bar */}
+      {/* Official payment brand logos */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.4 }}
         transition={{ duration: 0.4 }}
-        className="glass-card mt-6 flex flex-wrap items-center justify-center gap-5 rounded-2xl px-6 py-4 text-xs text-[#A3B8AC]"
+        className="glass-card mt-6 flex flex-wrap items-center justify-center gap-8 rounded-2xl px-6 py-4"
       >
-        <span className="inline-flex items-center gap-2 font-semibold tracking-[0.1em] uppercase">
-          <Lock className="h-3.5 w-3.5 text-[#4ADE80]" aria-hidden="true" />
-          <span>PAGO ENCRIPTADO SSL</span>
-        </span>
-        <span className="h-3 w-px bg-[#1E5631]/60" aria-hidden="true" />
-        <span className="inline-flex items-center gap-2 font-extrabold tracking-wider text-white">
-          <CreditCard className="h-4 w-4 text-[#4ADE80]" aria-hidden="true" />
-          <span>VISA</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5 font-extrabold tracking-wide text-white">
-          <span className="inline-flex -space-x-1.5" aria-hidden="true">
-            <span className="h-3.5 w-3.5 rounded-full bg-rose-500/90" />
-            <span className="h-3.5 w-3.5 rounded-full bg-amber-400/90" />
-          </span>
-          <span>Mastercard</span>
-        </span>
+        <svg
+          viewBox="0 0 96 32"
+          className="h-6 w-auto"
+          role="img"
+          aria-label="Visa"
+        >
+          <path
+            d="M14.2 6.2L9.4 25.8H3.8L1 9.6C0.8 8.6 0.5 8.1 0 7.8L0.2 7.2H8.4C9.5 7.2 10.4 7.9 10.6 9.1L12.5 19.8L17.6 7.2H23.1L14.2 6.2ZM36.2 19.4C36.2 14.2 29.1 13.9 29.1 11.6C29.1 10.9 29.8 10.1 31.3 9.9C32 9.8 34 9.7 36.3 10.8L37.2 6.6C35.9 6.1 34.3 5.7 32.3 5.7C27.2 5.7 23.6 8.4 23.6 12.3C23.6 15.2 26.2 16.8 28.2 17.8C30.2 18.8 30.9 19.4 30.9 20.3C30.9 21.7 29.2 22.3 27.6 22.3C24.9 22.3 23.3 21.6 22.1 21L21.1 25.4C22.4 26 24.7 26.5 27.1 26.5C32.6 26.5 36.2 23.8 36.2 19.4ZM50.1 25.8H55L50.7 6.2H46.2C45.2 6.2 44.3 6.8 43.9 7.7L36.2 25.8H41.8L42.9 22.7H49.7L50.1 25.8ZM44.4 18.4L47.2 10.7L48.8 18.4H44.4ZM29.4 6.2L25 25.8H19.7L24.1 6.2H29.4Z"
+            fill="#FFFFFF"
+          />
+          <path d="M1 7.2L8.4 7.2C9.5 7.2 10.2 7.7 10.5 8.8L11.2 12.4L5.5 7.2H1Z" fill="#F7B600" />
+        </svg>
+
+        <svg
+          viewBox="0 0 132 32"
+          className="h-7 w-auto"
+          role="img"
+          aria-label="Mastercard"
+        >
+          <circle cx="18" cy="16" r="11" fill="#EB001B" />
+          <circle cx="32" cy="16" r="11" fill="#F79E1B" />
+          <path
+            d="M25 7.36C27.43 9.37 29 12.49 29 16C29 19.51 27.43 22.63 25 24.64C22.57 22.63 21 19.51 21 16C21 12.49 22.57 9.37 25 7.36Z"
+            fill="#FF5F00"
+          />
+          <text
+            x="50"
+            y="20.5"
+            fill="#FFFFFF"
+            fontSize="13.5"
+            fontWeight="700"
+            fontFamily="system-ui, -apple-system, sans-serif"
+            letterSpacing="-0.2"
+          >
+            mastercard
+          </text>
+        </svg>
       </motion.div>
 
       {/* Fase 4 Stripe Checkout Confirmation Modal */}

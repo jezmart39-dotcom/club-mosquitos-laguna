@@ -4,6 +4,7 @@ import { startTransition, useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Calendar, History, MapPin, Search, X } from "lucide-react";
 import { ClubCrest } from "@/components/ui/ClubCrest";
+import { useSmoothScroll } from "@/components/layout/SmoothScrollProvider";
 import { cn } from "@/lib/utils";
 import type { Match } from "@/types/database";
 
@@ -129,6 +130,7 @@ export function MatchesBoard({
   upcomingMatch,
   previousMatches,
 }: MatchesBoardProps) {
+  const { acquireScrollLock } = useSmoothScroll();
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [countdown, setCountdown] = useState<CountdownParts>({
     days: "--",
@@ -159,6 +161,7 @@ export function MatchesBoard({
   useEffect(() => {
     if (!isHistoryOpen) return;
 
+    const releaseScrollLock = acquireScrollLock();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setIsHistoryOpen(false);
@@ -166,8 +169,11 @@ export function MatchesBoard({
     };
 
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isHistoryOpen]);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      releaseScrollLock();
+    };
+  }, [isHistoryOpen, acquireScrollLock]);
 
   const homeTeamName = "Mosquitos Laguna";
   const awayTeamName = upcomingMatch?.opponent ?? "Rival";
@@ -248,7 +254,10 @@ export function MatchesBoard({
                     </button>
                   </div>
 
-                  <div className="custom-scrollbar mt-5 max-h-[340px] space-y-3 overflow-y-auto pr-1">
+                  <div
+                    data-lenis-prevent
+                    className="custom-scrollbar mt-5 max-h-[340px] space-y-3 overflow-y-auto overscroll-contain pr-1"
+                  >
                     {previousMatches.map((match, index) => {
                       const outcome = getOutcome(match);
                       return (

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Camera, Shield } from "lucide-react";
+import { Camera, Shield, X } from "lucide-react";
+import { useSmoothScroll } from "@/components/layout/SmoothScrollProvider";
 import { cn } from "@/lib/utils";
 import type { GalleryPhoto, Player } from "@/types/database";
 import { JerseyBackSvg } from "./JerseyBackSvg";
@@ -21,15 +22,34 @@ function toTitleCase(input: string): string {
     .join(" ");
 }
 
-const GALLERY_FALLBACK_SLOTS = [
-  { id: "slot-1", spanClass: "md:col-span-7 h-56 sm:h-64" },
-  { id: "slot-2", spanClass: "md:col-span-5 h-56 sm:h-64" },
-  { id: "slot-3", spanClass: "md:col-span-5 h-52 sm:h-60" },
-  { id: "slot-4", spanClass: "md:col-span-7 h-52 sm:h-60" },
+const BENTO_SPAN_PATTERN = [
+  "md:col-span-7 h-56 sm:h-64",
+  "md:col-span-5 h-56 sm:h-64",
+  "md:col-span-5 h-52 sm:h-60",
+  "md:col-span-7 h-52 sm:h-60",
 ] as const;
 
 export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
+  const { acquireScrollLock } = useSmoothScroll();
   const [hoveredPlayerId, setHoveredPlayerId] = useState<string | null>(null);
+  const [lightboxPhoto, setLightboxPhoto] = useState<GalleryPhoto | null>(null);
+
+  useEffect(() => {
+    if (!lightboxPhoto) return;
+
+    const releaseScrollLock = acquireScrollLock();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLightboxPhoto(null);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      releaseScrollLock();
+    };
+  }, [lightboxPhoto, acquireScrollLock]);
 
   return (
     <section
@@ -66,7 +86,7 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
         </div>
       </motion.div>
 
-      {/* 17 Players grid */}
+      {/* Players grid */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {players.map((player, index) => {
           const isHovered = hoveredPlayerId === player.id;
@@ -152,7 +172,7 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
         })}
       </div>
 
-      {/* Team Gallery Bento Mosaic */}
+      {/* Team Gallery Bento Mosaic — renders ALL gallery_photos */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -170,36 +190,48 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-          {GALLERY_FALLBACK_SLOTS.map((slot, idx) => {
-            const photo = galleryPhotos[idx];
-            return (
-              <div
-                key={photo?.id ?? slot.id}
-                className={cn(
-                  "glass-card group relative overflow-hidden rounded-2xl border border-[#1E5631]/40",
-                  slot.spanClass,
-                )}
-              >
-                {photo ? (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={photo.image_url}
-                      alt={
-                        photo.caption ??
-                        `Galería oficial Club Mosquitos Laguna ${idx + 1}`
-                      }
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    {photo.caption && (
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#040B07]/90 via-[#040B07]/50 to-transparent p-4">
-                        <p className="text-xs font-medium text-white">
-                          {photo.caption}
-                        </p>
-                      </div>
-                    )}
-                  </>
-                ) : (
+          {galleryPhotos.length > 0
+            ? galleryPhotos.map((photo, idx) => (
+                <button
+                  key={photo.id}
+                  type="button"
+                  onClick={() => setLightboxPhoto(photo)}
+                  aria-label={
+                    photo.caption
+                      ? `Ampliar fotografía: ${photo.caption}`
+                      : `Ampliar fotografía ${idx + 1} de la galería`
+                  }
+                  className={cn(
+                    "glass-card group relative cursor-zoom-in overflow-hidden rounded-2xl border border-[#1E5631]/40 text-left transition hover:border-[#4ADE80]/60",
+                    BENTO_SPAN_PATTERN[idx % BENTO_SPAN_PATTERN.length],
+                  )}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photo.image_url}
+                    alt={
+                      photo.caption ??
+                      `Galería oficial Club Mosquitos Laguna ${idx + 1}`
+                    }
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  {photo.caption && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#040B07]/90 via-[#040B07]/50 to-transparent p-4">
+                      <p className="text-xs font-medium text-white">
+                        {photo.caption}
+                      </p>
+                    </div>
+                  )}
+                </button>
+              ))
+            : BENTO_SPAN_PATTERN.map((spanClass, idx) => (
+                <div
+                  key={`placeholder-${idx}`}
+                  className={cn(
+                    "glass-card relative overflow-hidden rounded-2xl border border-[#1E5631]/40",
+                    spanClass,
+                  )}
+                >
                   <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[radial-gradient(circle_at_50%_30%,rgba(0,168,79,0.12),rgba(7,19,12,0.92))] p-6 text-center">
                     <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#1E5631]/50 bg-[#0C1D14] text-[#4ADE80]/60">
                       <Camera className="h-4 w-4" aria-hidden="true" />
@@ -208,12 +240,68 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
                       Espacio de galería oficial #{idx + 1}
                     </p>
                   </div>
-                )}
-              </div>
-            );
-          })}
+                </div>
+              ))}
         </div>
       </motion.div>
+
+      {/* Gallery Lightbox */}
+      <AnimatePresence>
+        {lightboxPhoto && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Vista ampliada de fotografía"
+            className="fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-8"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.24 }}
+              onClick={() => setLightboxPhoto(null)}
+              aria-hidden="true"
+              className="fixed inset-0 overscroll-contain bg-[#040B07]/85 backdrop-blur-md"
+            />
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(event) => event.stopPropagation()}
+              className="relative z-10 max-h-[88dvh] max-w-5xl overflow-hidden rounded-2xl border border-[#1E5631]/65 bg-[#07130C] shadow-[0_32px_90px_rgba(0,0,0,0.85),0_0_48px_rgba(0,168,79,0.2)]"
+            >
+              <button
+                type="button"
+                onClick={() => setLightboxPhoto(null)}
+                aria-label="Cerrar imagen ampliada"
+                className="absolute top-3 right-3 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-[#1E5631]/70 bg-[#040B07]/80 text-white backdrop-blur-sm transition hover:border-[#4ADE80] hover:text-[#4ADE80]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={lightboxPhoto.image_url}
+                alt={
+                  lightboxPhoto.caption ??
+                  "Fotografía oficial Club Mosquitos Laguna"
+                }
+                className="max-h-[82dvh] w-auto max-w-full object-contain"
+              />
+
+              {lightboxPhoto.caption && (
+                <div className="border-t border-[#1E5631]/40 bg-[#07130C]/95 px-5 py-3">
+                  <p className="text-xs font-medium text-white">
+                    {lightboxPhoto.caption}
+                  </p>
+                </div>
+              )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

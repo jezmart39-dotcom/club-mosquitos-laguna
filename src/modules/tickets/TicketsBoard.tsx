@@ -189,6 +189,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
       {/* Horizontal smooth carousel */}
       <div
         ref={carouselRef}
+        data-lenis-prevent
         className="custom-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4"
       >
         {upcomingMatches.map((match) => {

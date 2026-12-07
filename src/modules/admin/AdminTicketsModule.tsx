@@ -97,7 +97,10 @@ export function AdminTicketsModule({
         </div>
       </div>
 
-      <div className="custom-scrollbar mt-5 overflow-x-auto rounded-2xl border border-[#1E5631]/40 bg-[#07130C]/75">
+      <div
+        data-lenis-prevent
+        className="custom-scrollbar mt-5 overflow-x-auto rounded-2xl border border-[#1E5631]/40 bg-[#07130C]/75"
+      >
         <table className="w-full min-w-[620px] border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-[#1E5631]/40 text-[10px] font-bold tracking-[0.14em] text-[#A3B8AC] uppercase">

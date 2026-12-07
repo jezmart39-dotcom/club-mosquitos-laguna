@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
+import { useSmoothScroll } from "@/components/layout/SmoothScrollProvider";
 import { cn } from "@/lib/utils";
 
 interface ModalProps {
@@ -20,9 +21,12 @@ export function Modal({
   children,
   maxWidthClass = "max-w-lg",
 }: ModalProps) {
+  const { acquireScrollLock } = useSmoothScroll();
+
   useEffect(() => {
     if (!open) return;
 
+    const releaseScrollLock = acquireScrollLock();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
@@ -30,8 +34,11 @@ export function Modal({
     };
 
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      releaseScrollLock();
+    };
+  }, [open, onClose, acquireScrollLock]);
 
   return (
     <AnimatePresence>
@@ -53,6 +60,7 @@ export function Modal({
           />
 
           <motion.div
+            data-lenis-prevent
             initial={{ opacity: 0, y: 18, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 14, scale: 0.97 }}

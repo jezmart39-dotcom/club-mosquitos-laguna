@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useRef, useState, useTransition } from "react";
-import { Pencil, Trash2, Upload, UserPlus } from "lucide-react";
+import { useId, useMemo, useRef, useState, useTransition } from "react";
+import { Pencil, Search, Trash2, Upload, UserPlus } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import {
   createPlayerAction,
@@ -44,10 +44,24 @@ export function AdminSquadModule({
   const [confirmDeletePlayerId, setConfirmDeletePlayerId] = useState<
     string | null
   >(null);
+  const [squadSearch, setSquadSearch] = useState("");
 
   const jerseyFileRef = useRef<HTMLInputElement>(null);
   const galleryFileRef = useRef<HTMLInputElement>(null);
   const modalTitleId = useId();
+  const squadSearchId = useId();
+
+  const filteredPlayers = useMemo(() => {
+    const query = squadSearch.trim().toLowerCase();
+    if (!query) return players;
+    return players.filter(
+      (player) =>
+        player.name.toLowerCase().includes(query) ||
+        (player.jersey_number !== null &&
+          String(player.jersey_number).includes(query)) ||
+        (player.bio?.toLowerCase().includes(query) ?? false),
+    );
+  }, [players, squadSearch]);
 
   const validateImageFile = (file: File): string | null => {
     if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
@@ -219,17 +233,41 @@ export function AdminSquadModule({
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Active Squad */}
         <div>
-          <p className="text-[11px] font-bold tracking-[0.14em] text-[#4ADE80] uppercase">
-            PLANTILLA ACTIVA ({players.length} REGISTROS)
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] font-bold tracking-[0.14em] text-[#4ADE80] uppercase">
+              PLANTILLA ACTIVA ({players.length} REGISTROS)
+            </p>
+            <div className="relative">
+              <label htmlFor={squadSearchId} className="sr-only">
+                Buscar jugador o dorsal
+              </label>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A3B8AC]"
+                aria-hidden="true"
+              />
+              <input
+                id={squadSearchId}
+                type="search"
+                value={squadSearch}
+                onChange={(e) => setSquadSearch(e.target.value)}
+                placeholder="Buscar jugador o dorsal..."
+                className="w-48 rounded-full border border-[#1E5631]/60 bg-[#07130C] py-1.5 pr-3 pl-8 text-xs text-white placeholder:text-[#A3B8AC]/60 focus:border-[#4ADE80] focus:outline-none"
+              />
+            </div>
+          </div>
 
-          <div className="custom-scrollbar mt-3 max-h-[340px] space-y-2.5 overflow-y-auto pr-1">
-            {players.length === 0 ? (
+          <div
+            data-lenis-prevent
+            className="custom-scrollbar mt-3 max-h-[540px] space-y-2.5 overflow-y-auto overscroll-contain pr-2"
+          >
+            {filteredPlayers.length === 0 ? (
               <p className="rounded-xl border border-[#1E5631]/30 bg-[#07130C]/60 px-4 py-5 text-center text-xs text-[#A3B8AC]">
-                No hay jugadores registrados en `players`.
+                {players.length === 0
+                  ? "No hay jugadores registrados en `players`."
+                  : "Ningún jugador coincide con tu búsqueda."}
               </p>
             ) : (
-              players.map((player) => (
+              filteredPlayers.map((player) => (
                 <div
                   key={player.id}
                   className="flex items-center justify-between gap-3 rounded-xl border border-[#1E5631]/40 bg-[#07130C]/85 px-4 py-3"

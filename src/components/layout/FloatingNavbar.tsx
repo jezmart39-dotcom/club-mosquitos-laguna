@@ -77,10 +77,10 @@ export function FloatingNavbar() {
       initial={{ opacity: 0, y: -18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      className="fixed inset-x-0 top-4 z-50 px-4"
+      className="pointer-events-none fixed inset-x-0 top-4 z-50 px-4"
     >
       <div className="mx-auto max-w-6xl">
-        <div className="relative flex items-center justify-between gap-3 rounded-full border border-[#1E5631]/45 bg-[#07130C]/80 px-3.5 py-2 shadow-[0_12px_40px_rgba(0,0,0,0.55)] backdrop-blur-md sm:px-5">
+        <div className="pointer-events-auto relative flex items-center justify-between gap-3 rounded-full border border-[#1E5631]/45 bg-[#07130C]/80 px-3.5 py-2 shadow-[0_12px_40px_rgba(0,0,0,0.55)] backdrop-blur-md sm:px-5">
           <a
             href="#hero"
             onClick={(event) => {
@@ -187,7 +187,7 @@ export function FloatingNavbar() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.98 }}
               transition={{ duration: 0.22, ease: "easeOut" }}
-              className="glass-card mt-2.5 overflow-hidden rounded-2xl p-2 shadow-[0_20px_50px_rgba(0,0,0,0.65)] lg:hidden"
+              className="glass-card pointer-events-auto mt-2.5 overflow-hidden rounded-2xl p-2 shadow-[0_20px_50px_rgba(0,0,0,0.65)] lg:hidden"
             >
               <ul className="flex flex-col gap-1">
                 {NAV_LINKS.map((item) => {
