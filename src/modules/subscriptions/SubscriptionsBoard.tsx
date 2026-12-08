@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { siVisa } from "simple-icons";
 import { Modal } from "@/components/ui/Modal";
+import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { cn } from "@/lib/utils";
 import { useAccount } from "@/modules/account/AccountProvider";
 import type { BillingCycle, SubscriptionPlan } from "@/types/database";
@@ -178,13 +179,17 @@ export function SubscriptionsBoard() {
                 ease: [0.22, 1, 0.36, 1],
               }}
               className={cn(
-                "glass-card relative flex flex-col justify-between rounded-2xl p-6 transition-transform duration-200 hover:-translate-y-1 sm:p-7",
+                "glass-card relative flex flex-col justify-between rounded-2xl transition-transform duration-200 hover:-translate-y-1",
                 planConfig.featured
                   ? "border-amber-400/55 shadow-[0_20px_60px_rgba(0,0,0,0.55),0_0_40px_rgba(234,179,8,0.12)]"
                   : "border-[#1E5631]/45 shadow-[0_20px_50px_rgba(0,0,0,0.45)]",
               )}
             >
-              <div>
+              <SpotlightCard
+                variant={planConfig.featured ? "gold" : "emerald"}
+                className="flex h-full flex-col justify-between p-6 sm:p-7"
+              >
+                <div className="relative z-10">
                 <div className="flex items-center justify-between gap-2">
                   <span
                     className={cn(
@@ -300,7 +305,7 @@ export function SubscriptionsBoard() {
                 type="button"
                 onClick={() => handleSelectPlan(planConfig)}
                 className={cn(
-                  "mt-7 w-full rounded-full py-3 text-xs font-bold tracking-wide uppercase transition",
+                  "relative z-10 mt-7 w-full rounded-full py-3 text-xs font-bold tracking-wide uppercase transition",
                   planConfig.featured
                     ? "bg-[#00A84F] text-white shadow-[0_0_24px_rgba(0,168,79,0.45)] hover:bg-[#16A34A]"
                     : "border border-[#1E5631]/75 bg-[#0C1D14] text-white hover:border-[#4ADE80]/60 hover:bg-[#0F2218]",
@@ -308,6 +313,7 @@ export function SubscriptionsBoard() {
               >
                 Adquirir Abono
               </button>
+              </SpotlightCard>
             </motion.article>
           );
         })}

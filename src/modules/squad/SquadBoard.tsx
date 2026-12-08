@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Camera, Shield, X } from "lucide-react";
+import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { cn } from "@/lib/utils";
 import type { GalleryPhoto, Player } from "@/types/database";
 import { JerseyBackSvg } from "./JerseyBackSvg";
@@ -111,13 +112,17 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
               }
               tabIndex={0}
               className={cn(
-                "glass-card group relative flex cursor-pointer flex-col items-center rounded-2xl p-5 text-center transition-all duration-200 outline-none",
+                "glass-card group relative cursor-pointer rounded-2xl transition-all duration-200 outline-none",
                 isHovered
                   ? "border-[#4ADE80]/70 bg-[#0F261A]/95 shadow-[0_0_32px_rgba(0,168,79,0.28)]"
                   : "hover:border-[#4ADE80]/45",
               )}
             >
-              {/* Floating hover pop-up */}
+              <SpotlightCard
+                variant="emerald"
+                className="flex h-full flex-col items-center p-5 text-center"
+              >
+                {/* Floating hover pop-up */}
               <AnimatePresence>
                 {isHovered && (
                   <motion.div
@@ -160,11 +165,12 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
               <p className="font-old-english mt-4 text-xl leading-tight text-white sm:text-[1.35rem]">
                 {displayName}
               </p>
-              <span className="mt-1 text-sm font-extrabold text-[#4ADE80] tabular-nums">
+              <span className="relative z-10 mt-1 text-sm font-extrabold text-[#4ADE80] tabular-nums">
                 {player.jersey_number !== null
                   ? `#${player.jersey_number}`
                   : "DT"}
               </span>
+              </SpotlightCard>
             </motion.div>
           );
         })}
