@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Menu, User, X } from "lucide-react";
 import { ClubCrest } from "@/components/ui/ClubCrest";
-import { useSmoothScroll } from "@/components/layout/SmoothScrollProvider";
+import { scrollToTargetNative } from "@/components/layout/SmoothScrollProvider";
 import { cn } from "@/lib/utils";
 import { useAccount } from "@/modules/account/AccountProvider";
 
@@ -17,37 +17,58 @@ const NAV_LINKS = [
 ] as const;
 
 export function FloatingNavbar() {
-  const { scrollTo } = useSmoothScroll();
   const { user, profile, modalOpen, openAccountModal } = useAccount();
   const [activeId, setActiveId] = useState<string>("partidos");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuId = useId();
 
   useEffect(() => {
-    const sections = NAV_LINKS.map((item) =>
-      document.getElementById(item.id),
-    ).filter((el): el is HTMLElement => el !== null);
+    let rafId = 0;
 
-    if (sections.length === 0) return;
+    const updateActiveSection = () => {
+      rafId = 0;
+      const sections = NAV_LINKS.map((item) =>
+        document.getElementById(item.id),
+      ).filter((el): el is HTMLElement => el !== null);
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+      if (sections.length === 0) return;
 
-        if (visible[0]?.target.id) {
-          setActiveId(visible[0].target.id);
+      const lastSection = sections[sections.length - 1];
+      const nearBottom =
+        window.innerHeight + window.scrollY >=
+          document.documentElement.scrollHeight - 8 &&
+        lastSection.getBoundingClientRect().top < window.innerHeight * 0.65;
+
+      let nextId = sections[0].id;
+      if (nearBottom) {
+        nextId = lastSection.id;
+      } else {
+        for (const section of sections) {
+          if (section.getBoundingClientRect().top <= 180) {
+            nextId = section.id;
+          }
         }
-      },
-      {
-        rootMargin: "-30% 0px -50% 0px",
-        threshold: [0.15, 0.4, 0.7],
-      },
-    );
+      }
 
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+      setActiveId((prev) => (prev === nextId ? prev : nextId));
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(updateActiveSection);
+    };
+
+    updateActiveSection();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+
+    return () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
   }, []);
 
   useEffect(() => {
@@ -67,11 +88,12 @@ export function FloatingNavbar() {
     href: string,
   ) => {
     event.preventDefault();
-    setActiveId(id);
     setMobileMenuOpen(false);
+    setActiveId(id);
+
     const targetElement = document.getElementById(id);
     if (targetElement) {
-      scrollTo(targetElement);
+      scrollToTargetNative(targetElement);
       window.history.replaceState(null, "", href);
     }
   };
@@ -90,7 +112,8 @@ export function FloatingNavbar() {
             onClick={(event) => {
               event.preventDefault();
               setMobileMenuOpen(false);
-              scrollTo("#hero");
+              setActiveId("partidos");
+              scrollToTargetNative(0);
             }}
             className="flex items-center gap-2.5 rounded-full pr-2 transition-opacity hover:opacity-90"
           >
@@ -113,7 +136,7 @@ export function FloatingNavbar() {
                   onClick={(event) => handleNavClick(event, item.id, item.href)}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "relative rounded-full px-3.5 py-2 text-xs font-semibold tracking-[0.08em] transition-colors",
+                    "relative z-10 cursor-pointer rounded-full px-3.5 py-2 text-xs font-semibold tracking-[0.08em] transition-colors",
                     isActive
                       ? "text-white"
                       : "text-[#A3B8AC] hover:text-white",
@@ -127,7 +150,7 @@ export function FloatingNavbar() {
                         stiffness: 380,
                         damping: 32,
                       }}
-                      className="absolute inset-0 -z-10 rounded-full border border-[#4ADE80]/30 bg-[#00A84F]/20 shadow-[0_0_16px_rgba(0,168,79,0.25)]"
+                      className="pointer-events-none absolute inset-0 -z-10 rounded-full border border-[#4ADE80]/30 bg-[#00A84F]/20 shadow-[0_0_16px_rgba(0,168,79,0.25)]"
                     />
                   )}
                   {item.label}

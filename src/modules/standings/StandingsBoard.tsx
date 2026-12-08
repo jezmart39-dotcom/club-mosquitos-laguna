@@ -143,7 +143,6 @@ export function StandingsBoard({ standings, ourClub }: StandingsBoardProps) {
           <div
             tabIndex={0}
             role="region"
-            data-lenis-prevent
             aria-labelledby={tableHeadingId}
             className="custom-scrollbar overflow-x-auto"
           >

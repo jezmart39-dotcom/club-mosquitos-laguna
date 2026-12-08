@@ -5,26 +5,48 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useRef,
   type ReactNode,
 } from "react";
-import Lenis from "lenis";
 import { MotionConfig } from "framer-motion";
 
-declare global {
-  interface Window {
-    __lenis?: Lenis;
+const NAVBAR_OFFSET_PX = 96;
+
+function clearDocumentScrollLock() {
+  if (typeof document === "undefined") return;
+  document.documentElement.style.overflow = "";
+  document.body.style.overflow = "";
+}
+
+export function scrollToTargetNative(target: string | number | HTMLElement) {
+  clearDocumentScrollLock();
+
+  if (typeof target === "number") {
+    window.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+    return;
   }
+
+  const resolvedTarget =
+    typeof target === "string"
+      ? document.getElementById(target.replace(/^#/, ""))
+      : target;
+
+  if (!resolvedTarget) return;
+
+  const offsetTop = Math.max(
+    0,
+    resolvedTarget.getBoundingClientRect().top +
+      window.scrollY -
+      NAVBAR_OFFSET_PX,
+  );
+  window.scrollTo({ top: offsetTop, behavior: "smooth" });
 }
 
 interface SmoothScrollContextValue {
   scrollTo: (target: string | number | HTMLElement) => void;
-  acquireScrollLock: () => () => void;
 }
 
 const SmoothScrollContext = createContext<SmoothScrollContextValue>({
   scrollTo: () => {},
-  acquireScrollLock: () => () => {},
 });
 
 export function useSmoothScroll() {
@@ -32,93 +54,16 @@ export function useSmoothScroll() {
 }
 
 export function SmoothScrollProvider({ children }: { children: ReactNode }) {
-  const lenisRef = useRef<Lenis | null>(null);
-  const lockCountRef = useRef(0);
-
   useEffect(() => {
-    document.documentElement.style.overflow = "";
-    document.body.style.overflow = "";
-    lockCountRef.current = 0;
-
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    if (prefersReducedMotion) {
-      return;
-    }
-
-    const lenis = new Lenis({
-      duration: 1.15,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-      syncTouch: false,
-      allowNestedScroll: true,
-      prevent: (node) => Boolean(node.closest("[data-lenis-prevent]")),
-    });
-
-    lenisRef.current = lenis;
-    window.__lenis = lenis;
-
-    let rafId = 0;
-    const raf = (time: number) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    };
-    rafId = requestAnimationFrame(raf);
+    clearDocumentScrollLock();
 
     return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
-      lenisRef.current = null;
-      window.__lenis = undefined;
-      lockCountRef.current = 0;
-      document.documentElement.style.overflow = "";
-      document.body.style.overflow = "";
-    };
-  }, []);
-
-  const acquireScrollLock = useCallback(() => {
-    lockCountRef.current += 1;
-    if (lockCountRef.current === 1) {
-      lenisRef.current?.stop();
-    }
-
-    let released = false;
-    return () => {
-      if (released) return;
-      released = true;
-      lockCountRef.current = Math.max(0, lockCountRef.current - 1);
-      if (lockCountRef.current === 0) {
-        lenisRef.current?.start();
-      }
+      clearDocumentScrollLock();
     };
   }, []);
 
   const scrollTo = useCallback((target: string | number | HTMLElement) => {
-    const resolvedTarget =
-      typeof target === "string"
-        ? document.getElementById(target.replace(/^#/, ""))
-        : target;
-
-    if (resolvedTarget === null || resolvedTarget === undefined) return;
-
-    const lenis = lenisRef.current;
-    if (lenis) {
-      lockCountRef.current = 0;
-      lenis.start();
-      lenis.scrollTo(resolvedTarget, {
-        offset: -96,
-        immediate: false,
-      });
-      return;
-    }
-
-    if (resolvedTarget instanceof HTMLElement) {
-      resolvedTarget.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else if (typeof resolvedTarget === "number") {
-      window.scrollTo({ top: resolvedTarget, behavior: "smooth" });
-    }
+    scrollToTargetNative(target);
   }, []);
 
   useEffect(() => {
@@ -146,7 +91,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <SmoothScrollContext.Provider value={{ scrollTo, acquireScrollLock }}>
+      <SmoothScrollContext.Provider value={{ scrollTo }}>
         {children}
       </SmoothScrollContext.Provider>
     </MotionConfig>

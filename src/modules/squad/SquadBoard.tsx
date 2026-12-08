@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Camera, Shield, X } from "lucide-react";
-import { useSmoothScroll } from "@/components/layout/SmoothScrollProvider";
 import { cn } from "@/lib/utils";
 import type { GalleryPhoto, Player } from "@/types/database";
 import { JerseyBackSvg } from "./JerseyBackSvg";
@@ -30,14 +29,12 @@ const BENTO_SPAN_PATTERN = [
 ] as const;
 
 export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
-  const { acquireScrollLock } = useSmoothScroll();
   const [hoveredPlayerId, setHoveredPlayerId] = useState<string | null>(null);
   const [lightboxPhoto, setLightboxPhoto] = useState<GalleryPhoto | null>(null);
 
   useEffect(() => {
     if (!lightboxPhoto) return;
 
-    const releaseScrollLock = acquireScrollLock();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setLightboxPhoto(null);
@@ -47,9 +44,10 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      releaseScrollLock();
+      document.documentElement.style.overflow = "";
+      document.body.style.overflow = "";
     };
-  }, [lightboxPhoto, acquireScrollLock]);
+  }, [lightboxPhoto]);
 
   return (
     <section
