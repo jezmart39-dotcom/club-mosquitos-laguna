@@ -12,32 +12,47 @@ interface MatchesBoardProps {
   previousMatches: Match[];
 }
 
+type MatchPhase = "countdown" | "matchday" | "live";
+
 interface CountdownParts {
   days: string;
   hours: string;
   minutes: string;
   seconds: string;
+  phase: MatchPhase;
 }
 
 type MatchOutcome = "Victoria" | "Empate" | "Derrota";
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const MATCH_LIVE_WINDOW_MS = 90 * 60 * 1000;
 
 function padTwo(value: number): string {
   return String(Math.max(0, value)).padStart(2, "0");
 }
 
 function computeCountdown(targetIso: string): CountdownParts {
-  const diffMs = Math.max(0, new Date(targetIso).getTime() - Date.now());
+  const rawDiffMs = new Date(targetIso).getTime() - Date.now();
+  const diffMs = Math.max(0, rawDiffMs);
   const totalSeconds = Math.floor(diffMs / 1000);
   const days = Math.floor(totalSeconds / 86400);
   const hours = Math.floor((totalSeconds % 86400) / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
 
+  let phase: MatchPhase = "countdown";
+  if (rawDiffMs <= 0 && rawDiffMs >= -MATCH_LIVE_WINDOW_MS) {
+    phase = "live";
+  } else if (rawDiffMs > 0 && rawDiffMs < ONE_DAY_MS) {
+    phase = "matchday";
+  }
+
   return {
     days: padTwo(days),
     hours: padTwo(hours),
     minutes: padTwo(minutes),
     seconds: padTwo(seconds),
+    phase,
   };
 }
 
@@ -103,15 +118,19 @@ function getOutcomeBadgeClasses(outcome: MatchOutcome): string {
 
 function AnimatedDigit({ value, label }: { value: string; label: string }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-[#1E5631]/40 bg-[#07130C]/90 px-3 py-3.5 shadow-inner sm:px-4 sm:py-4">
-      <div className="relative h-9 overflow-hidden sm:h-11">
+    <div className="relative flex flex-col items-center justify-center rounded-xl border border-[#1E5631]/45 bg-[#07130C]/90 px-3 py-3.5 shadow-inner sm:px-4 sm:py-4">
+      <div className="relative flex h-9 w-full items-center justify-center overflow-hidden sm:h-11">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-1 top-1/2 z-10 h-px bg-[#040B07]/70"
+        />
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span
             key={value}
-            initial={{ y: 12, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -12, opacity: 0 }}
-            transition={{ duration: 0.24, ease: "easeOut" }}
+            initial={{ y: "65%", opacity: 0 }}
+            animate={{ y: "0%", opacity: 1 }}
+            exit={{ y: "-65%", opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             className="block text-2xl font-extrabold tracking-tight text-white tabular-nums sm:text-4xl"
           >
             {value}
@@ -135,6 +154,7 @@ export function MatchesBoard({
     hours: "--",
     minutes: "--",
     seconds: "--",
+    phase: "countdown",
   });
   const historyPopupId = useId();
 
@@ -311,7 +331,12 @@ export function MatchesBoard({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -12, scale: 0.98 }}
                 transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                className="glass-card relative overflow-hidden rounded-2xl p-6 shadow-[0_20px_50px_rgba(0,0,0,0.45)] sm:p-8"
+                className={cn(
+                  "glass-card relative overflow-hidden rounded-2xl p-6 sm:p-8",
+                  countdown.phase === "matchday" || countdown.phase === "live"
+                    ? "border-[#4ADE80]/60 shadow-[0_20px_55px_rgba(0,0,0,0.5),0_0_38px_rgba(0,168,79,0.24)]"
+                    : "shadow-[0_20px_50px_rgba(0,0,0,0.45)]",
+                )}
               >
                 <div
                   aria-hidden="true"
@@ -321,10 +346,33 @@ export function MatchesBoard({
                 {upcomingMatch ? (
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-2 rounded-full border border-[#4ADE80]/30 bg-[#00A84F]/15 px-3.5 py-1 text-[11px] font-bold tracking-[0.12em] text-[#4ADE80] uppercase">
-                        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                        PRÓXIMO PARTIDO
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {countdown.phase === "live" ? (
+                          <span className="inline-flex items-center gap-2 rounded-full border border-[#4ADE80]/65 bg-[#00A84F]/25 px-3.5 py-1 text-[11px] font-extrabold tracking-[0.12em] text-[#4ADE80] uppercase shadow-[0_0_20px_rgba(74,222,128,0.35)]">
+                            <span className="relative flex h-2 w-2">
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#4ADE80] opacity-85" />
+                              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#4ADE80]" />
+                            </span>
+                            EN JUEGO
+                          </span>
+                        ) : countdown.phase === "matchday" ? (
+                          <span className="inline-flex items-center gap-2 rounded-full border border-[#4ADE80]/55 bg-[#00A84F]/20 px-3.5 py-1 text-[11px] font-extrabold tracking-[0.12em] text-[#4ADE80] uppercase shadow-[0_0_20px_rgba(74,222,128,0.28)]">
+                            <span className="relative flex h-2 w-2">
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#4ADE80] opacity-85" />
+                              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#4ADE80]" />
+                            </span>
+                            HOY SE JUEGA · DÍA DE PARTIDO
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-2 rounded-full border border-[#4ADE80]/30 bg-[#00A84F]/15 px-3.5 py-1 text-[11px] font-bold tracking-[0.12em] text-[#4ADE80] uppercase">
+                            <Calendar
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            PRÓXIMO PARTIDO
+                          </span>
+                        )}
+                      </div>
                       <span className="text-xs font-medium text-[#A3B8AC]">
                         {formatMatchDate(upcomingMatch.match_date)}
                       </span>
