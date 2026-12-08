@@ -18,7 +18,11 @@ export async function POST(request: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "Sesión inválida." },
+        {
+          ok: false,
+          paid: false,
+          error: parsed.error.issues[0]?.message ?? "Sesión inválida.",
+        },
         { status: 400 },
       );
     }
@@ -29,6 +33,7 @@ export async function POST(request: Request) {
     if (!result.paid) {
       return NextResponse.json(
         {
+          ok: false,
           paid: false,
           error: "El pago aún no aparece confirmado en Stripe.",
         },
@@ -36,11 +41,15 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json(result);
+    return NextResponse.json({ ok: true, ...result });
   } catch (err) {
     console.error("[stripe/verify-session] Error:", err);
     return NextResponse.json(
-      { error: "No se pudo verificar el estado de la sesión de pago." },
+      {
+        ok: false,
+        paid: false,
+        error: "No se pudo verificar el estado de la sesión de pago.",
+      },
       { status: 500 },
     );
   }

@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -62,36 +63,20 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const inFlightRefreshRef = useRef<Promise<void> | null>(null);
 
   const refreshAccount = useCallback(async () => {
-    try {
-      const response = await fetch("/api/account/profile", {
-        cache: "no-store",
-      });
-      if (!response.ok) return;
-      const data = await response.json();
-      setUser(data.user ?? null);
-      setProfile(data.profile ?? null);
-      setSubscription(data.subscription ?? null);
-      setIsAdmin(Boolean(data.isAdmin));
-    } catch {
-      // Keep graceful unauthenticated state when Supabase is unavailable.
-    } finally {
-      setLoading(false);
+    if (inFlightRefreshRef.current) {
+      return inFlightRefreshRef.current;
     }
-  }, []);
 
-  useEffect(() => {
-    let active = true;
-
-    async function loadInitialAccount() {
+    const requestPromise = (async () => {
       try {
         const response = await fetch("/api/account/profile", {
           cache: "no-store",
         });
-        if (!response.ok || !active) return;
+        if (!response.ok) return;
         const data = await response.json();
-        if (!active) return;
         setUser(data.user ?? null);
         setProfile(data.profile ?? null);
         setSubscription(data.subscription ?? null);
@@ -99,20 +84,32 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       } catch {
         // Keep graceful unauthenticated state when Supabase is unavailable.
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        setLoading(false);
+        inFlightRefreshRef.current = null;
       }
-    }
+    })();
 
-    void loadInitialAccount();
+    inFlightRefreshRef.current = requestPromise;
+    return requestPromise;
+  }, []);
+
+  useEffect(() => {
+    void refreshAccount();
+
+    const handleProfileUpdated = () => {
+      void refreshAccount();
+    };
+    window.addEventListener("profile-updated", handleProfileUpdated);
 
     let unsubscribe: (() => void) | undefined;
     try {
       const supabase = createClient();
       const {
         data: { subscription: authSubscription },
-      } = supabase.auth.onAuthStateChange(() => {
+      } = supabase.auth.onAuthStateChange((event) => {
+        if (event === "INITIAL_SESSION") {
+          return;
+        }
         void refreshAccount();
       });
       unsubscribe = () => authSubscription.unsubscribe();
@@ -121,7 +118,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     }
 
     return () => {
-      active = false;
+      window.removeEventListener("profile-updated", handleProfileUpdated);
       unsubscribe?.();
     };
   }, [refreshAccount]);

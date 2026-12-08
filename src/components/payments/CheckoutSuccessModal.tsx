@@ -1,96 +1,154 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BadgeCheck, CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import {
+  BadgeCheck,
+  CheckCircle2,
+  Loader2,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
-import { useAccount } from "@/modules/account/AccountProvider";
 import { PLAN_BENEFITS, PLAN_LABELS } from "@/modules/subscriptions/plans";
 import { OfficialDigitalTicket } from "@/modules/tickets/OfficialDigitalTicket";
 import type { Match, Subscription, Ticket } from "@/types/database";
 
 type VerifyPayload =
-  | { paid: true; type: "subscription"; subscription: Subscription }
-  | { paid: true; type: "ticket"; tickets: Ticket[]; match: Match | null };
+  | {
+      ok?: boolean;
+      paid: true;
+      type: "subscription";
+      subscription: Subscription;
+    }
+  | {
+      ok?: boolean;
+      paid: true;
+      type: "ticket";
+      tickets: Ticket[];
+      match: Match | null;
+    };
+
+type ModalStatus = "idle" | "loading" | "success" | "error";
+
+const VERIFY_TIMEOUT_MS = 15_000;
 
 export function CheckoutSuccessModal() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { refreshAccount } = useAccount();
+  const routerRef = useRef(router);
+
+  useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
 
   const [open, setOpen] = useState(false);
-  const [verifying, setVerifying] = useState(false);
+  const [status, setStatus] = useState<ModalStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<VerifyPayload | null>(null);
   const verifiedSessionRef = useRef<string | null>(null);
+  const lastSessionIdRef = useRef<string | null>(null);
   const titleId = useId();
 
   const checkoutParam = searchParams.get("checkout");
   const sessionIdParam = searchParams.get("session_id");
 
+  const runVerification = useCallback(async (sessionId: string) => {
+    setStatus("loading");
+    setError(null);
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(
+      () => controller.abort(),
+      VERIFY_TIMEOUT_MS,
+    );
+
+    try {
+      const response = await fetch("/api/stripe/verify-session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId }),
+        signal: controller.signal,
+      });
+
+      const data = (await response.json().catch(() => null)) as
+        | (VerifyPayload & { error?: string })
+        | { ok?: boolean; paid?: boolean; error?: string }
+        | null;
+
+      if (!response.ok || !data || (!("ok" in data && data.ok) && !data.paid)) {
+        setError(
+          (data && "error" in data && data.error) ||
+            "No pudimos confirmar tu pago en Stripe. Intenta nuevamente.",
+        );
+        setStatus("error");
+        return;
+      }
+
+      const validSubscription =
+        "type" in data &&
+        data.type === "subscription" &&
+        Boolean(data.subscription);
+      const validTicket =
+        "type" in data &&
+        data.type === "ticket" &&
+        Array.isArray(data.tickets);
+
+      if (!validSubscription && !validTicket) {
+        setError(
+          "La respuesta de verificación no contiene los datos esperados de tu compra.",
+        );
+        setStatus("error");
+        return;
+      }
+
+      setResult(data as VerifyPayload);
+      setStatus("success");
+
+      // Trigger background refreshes only AFTER modal reaches success and URL is clean.
+      window.dispatchEvent(new Event("profile-updated"));
+      routerRef.current.refresh();
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setError(
+          "La verificación tardó más de 15 segundos. Presiona Reintentar para confirmar tu compra.",
+        );
+      } else {
+        setError("Error de red al verificar tu pago con Stripe.");
+      }
+      setStatus("error");
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  }, []);
+
   useEffect(() => {
     if (checkoutParam !== "success" || !sessionIdParam) return;
     if (verifiedSessionRef.current === sessionIdParam) return;
+
     verifiedSessionRef.current = sessionIdParam;
+    lastSessionIdRef.current = sessionIdParam;
 
-    let active = true;
+    // Clean URL immediately BEFORE any async fetch or background refresh.
+    window.history.replaceState(null, "", window.location.pathname);
+
     setOpen(true);
-    setVerifying(true);
-    setError(null);
-
-    async function verifyCheckout() {
-      try {
-        const response = await fetch("/api/stripe/verify-session", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sessionId: sessionIdParam }),
-        });
-        const data = await response.json();
-
-        if (!active) return;
-
-        window.history.replaceState(null, "", window.location.pathname);
-
-        if (!response.ok || !data.paid) {
-          setError(
-            data.error ??
-              "No pudimos confirmar tu pago en Stripe. Intenta recargar en unos segundos.",
-          );
-          return;
-        }
-
-        setResult(data as VerifyPayload);
-        await refreshAccount();
-        router.refresh();
-      } catch {
-        if (!active) return;
-        setError("Error de red al verificar tu pago con Stripe.");
-      } finally {
-        if (active) {
-          setVerifying(false);
-        }
-      }
-    }
-
-    void verifyCheckout();
-
-    return () => {
-      active = false;
-    };
-  }, [checkoutParam, sessionIdParam, refreshAccount, router]);
+    setResult(null);
+    void runVerification(sessionIdParam);
+  }, [checkoutParam, sessionIdParam, runVerification]);
 
   return (
     <Modal
       open={open}
       onClose={() => {
-        if (!verifying) {
+        if (status !== "loading") {
           setOpen(false);
         }
       }}
       titleId={titleId}
       maxWidthClass="max-w-xl"
     >
-      {verifying ? (
+      {status === "loading" ? (
         <div className="flex flex-col items-center py-8 text-center">
           <Loader2
             className="h-9 w-9 animate-spin text-[#4ADE80]"
@@ -103,7 +161,7 @@ export function CheckoutSuccessModal() {
             Validando tu transacción con Stripe y emitiendo tu acceso oficial.
           </p>
         </div>
-      ) : error ? (
+      ) : status === "error" ? (
         <div>
           <p className="text-[11px] font-bold tracking-[0.14em] text-amber-300 uppercase">
             Verificación de Pago
@@ -112,19 +170,31 @@ export function CheckoutSuccessModal() {
             Atención con tu transacción
           </h2>
           <p className="mt-3 rounded-xl border border-red-400/35 bg-red-500/15 px-4 py-3 text-xs text-red-200">
-            {error}
+            {error ?? "No se pudo confirmar la transacción."}
           </p>
-          <div className="mt-5 flex justify-end">
+          <div className="mt-5 flex flex-wrap justify-end gap-2.5">
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-full bg-[#00A84F] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#16A34A]"
+              className="rounded-full border border-[#1E5631]/65 bg-[#07130C] px-4 py-2.5 text-xs font-semibold text-[#A3B8AC] hover:text-white"
             >
-              Entendido
+              Cerrar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (lastSessionIdRef.current) {
+                  void runVerification(lastSessionIdRef.current);
+                }
+              }}
+              className="inline-flex items-center gap-2 rounded-full bg-[#00A84F] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#16A34A]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Reintentar</span>
             </button>
           </div>
         </div>
-      ) : result?.type === "subscription" ? (
+      ) : status === "success" && result?.type === "subscription" ? (
         <div>
           <div className="flex items-center gap-2 text-[#4ADE80]">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -196,7 +266,7 @@ export function CheckoutSuccessModal() {
             </button>
           </div>
         </div>
-      ) : result?.type === "ticket" ? (
+      ) : status === "success" && result?.type === "ticket" ? (
         <div>
           <p className="text-[11px] font-bold tracking-[0.14em] text-[#4ADE80] uppercase">
             Compra Confirmada • Stripe Checkout

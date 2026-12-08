@@ -388,7 +388,8 @@ export async function fulfillCheckoutSession(
 
   const isPaid =
     session.payment_status === "paid" ||
-    session.payment_status === "no_payment_required";
+    session.payment_status === "no_payment_required" ||
+    session.status === "complete";
 
   if (!isPaid) {
     return { paid: false, type: null };
