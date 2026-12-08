@@ -10,17 +10,13 @@ export type MatchStatus = "upcoming" | "finished";
 
 export type PlayerRole = "player" | "coach";
 
-export type SubscriptionTier = "gold" | "silver" | "standard";
+export type SubscriptionPlan = "gold" | "silver" | "estandar";
 
-export type BillingInterval = "monthly" | "semiannual";
+export type BillingCycle = "monthly" | "semestral";
 
-export type SubscriptionStatus =
-  | "active"
-  | "canceled"
-  | "past_due"
-  | "expired";
+export type SubscriptionStatus = "active" | "canceled" | "past_due";
 
-export type TicketClaimType = "paid" | "subscriber_free";
+export type TicketType = "paid" | "subscriber_free";
 
 export interface Profile {
   id: string;
@@ -76,30 +72,28 @@ export interface GalleryPhoto {
 export interface Subscription {
   id: string;
   user_id: string;
-  tier: SubscriptionTier;
-  billing_interval: BillingInterval;
+  plan: SubscriptionPlan;
+  billing_cycle: BillingCycle;
   status: SubscriptionStatus;
-  cancel_at_period_end: boolean;
-  current_period_end: string | null;
+  reward_delivered: boolean;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
-  reward_delivered: boolean;
-  reward_notes: string | null;
+  current_period_end: string | null;
   created_at: string;
   updated_at: string;
 }
 
 export interface Ticket {
   id: string;
-  user_id: string;
   match_id: string;
-  ticket_code: string;
-  zone: string;
-  claim_type: TicketClaimType;
+  user_id: string | null;
+  buyer_name: string;
+  buyer_email: string;
+  ticket_type: TicketType;
   amount_paid_mxn: number;
+  ticket_code: string;
   stripe_payment_intent_id: string | null;
-  qr_payload: string;
-  purchased_at: string;
+  created_at: string;
 }
 
 type TableRow<T> = { [K in keyof T]: T[K] };
@@ -224,30 +218,26 @@ export interface Database {
         Insert: {
           id?: string;
           user_id: string;
-          tier: SubscriptionTier;
-          billing_interval: BillingInterval;
+          plan: SubscriptionPlan;
+          billing_cycle: BillingCycle;
           status?: SubscriptionStatus;
-          cancel_at_period_end?: boolean;
-          current_period_end?: string | null;
+          reward_delivered?: boolean;
           stripe_customer_id?: string | null;
           stripe_subscription_id?: string | null;
-          reward_delivered?: boolean;
-          reward_notes?: string | null;
+          current_period_end?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           id?: string;
           user_id?: string;
-          tier?: SubscriptionTier;
-          billing_interval?: BillingInterval;
+          plan?: SubscriptionPlan;
+          billing_cycle?: BillingCycle;
           status?: SubscriptionStatus;
-          cancel_at_period_end?: boolean;
-          current_period_end?: string | null;
+          reward_delivered?: boolean;
           stripe_customer_id?: string | null;
           stripe_subscription_id?: string | null;
-          reward_delivered?: boolean;
-          reward_notes?: string | null;
+          current_period_end?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -265,27 +255,27 @@ export interface Database {
         Row: TableRow<Ticket>;
         Insert: {
           id?: string;
-          user_id: string;
           match_id: string;
-          ticket_code: string;
-          zone?: string;
-          claim_type?: TicketClaimType;
+          user_id?: string | null;
+          buyer_name: string;
+          buyer_email: string;
+          ticket_type?: TicketType;
           amount_paid_mxn?: number;
+          ticket_code: string;
           stripe_payment_intent_id?: string | null;
-          qr_payload: string;
-          purchased_at?: string;
+          created_at?: string;
         };
         Update: {
           id?: string;
-          user_id?: string;
           match_id?: string;
-          ticket_code?: string;
-          zone?: string;
-          claim_type?: TicketClaimType;
+          user_id?: string | null;
+          buyer_name?: string;
+          buyer_email?: string;
+          ticket_type?: TicketType;
           amount_paid_mxn?: number;
+          ticket_code?: string;
           stripe_payment_intent_id?: string | null;
-          qr_payload?: string;
-          purchased_at?: string;
+          created_at?: string;
         };
         Relationships: [
           {
@@ -315,10 +305,10 @@ export interface Database {
     Enums: {
       match_status: MatchStatus;
       player_role: PlayerRole;
-      subscription_tier: SubscriptionTier;
-      billing_interval: BillingInterval;
+      subscription_plan: SubscriptionPlan;
+      billing_cycle: BillingCycle;
       subscription_status: SubscriptionStatus;
-      ticket_claim_type: TicketClaimType;
+      ticket_type: TicketType;
     };
     CompositeTypes: Record<string, never>;
   };

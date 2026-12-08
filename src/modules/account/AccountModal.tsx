@@ -20,7 +20,7 @@ import { Modal } from "@/components/ui/Modal";
 import { PrivacyModal } from "@/components/ui/PrivacyModal";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import type { SubscriptionTier } from "@/types/database";
+import type { SubscriptionPlan } from "@/types/database";
 import { useAccount } from "./AccountProvider";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
@@ -30,18 +30,18 @@ const ALLOWED_AVATAR_TYPES = new Set([
   "image/webp",
 ]);
 
-const TIER_LABELS: Record<SubscriptionTier, string> = {
+const PLAN_LABELS: Record<SubscriptionPlan, string> = {
   gold: "Abono Gold",
   silver: "Abono Silver",
-  standard: "Abono Estándar",
+  estandar: "Abono Estándar",
 };
 
-const TIER_PRICING: Record<string, string> = {
-  "gold-semiannual": "$699 MXN / Semestre",
+const PLAN_PRICING: Record<string, string> = {
+  "gold-semestral": "$699 MXN / Semestre",
   "silver-monthly": "Renovación mensual • $15 MXN / Mes",
-  "silver-semiannual": "Renovación semestral • $80 MXN / Semestre",
-  "standard-monthly": "Renovación mensual • $9 MXN / Mes",
-  "standard-semiannual": "Renovación semestral • $45 MXN / Semestre",
+  "silver-semestral": "Renovación semestral • $80 MXN / Semestre",
+  "estandar-monthly": "Renovación mensual • $10 MXN / Mes",
+  "estandar-semestral": "Renovación semestral • $45 MXN / Semestre",
 };
 
 export function AccountModal() {
@@ -264,8 +264,8 @@ export function AccountModal() {
     setBusyAction("subscription");
 
     try {
-      const response = await fetch("/api/account/subscription", {
-        method: "PATCH",
+      const response = await fetch("/api/stripe/subscription/manage", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action }),
       });
@@ -280,6 +280,8 @@ export function AccountModal() {
       }
 
       setAccountState({ subscription: data.subscription });
+      await refreshAccount();
+      router.refresh();
       setStatusMessage({
         type: "success",
         text:
@@ -291,6 +293,39 @@ export function AccountModal() {
       setStatusMessage({
         type: "error",
         text: "Error al actualizar la suscripción.",
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleOpenBillingPortal = async () => {
+    setStatusMessage(null);
+    setBusyAction("portal");
+
+    try {
+      const response = await fetch("/api/stripe/subscription/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "portal" }),
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data.url) {
+        setStatusMessage({
+          type: "error",
+          text:
+            data.error ??
+            "No se pudo abrir el portal de métodos de pago de Stripe.",
+        });
+        return;
+      }
+
+      window.location.assign(data.url);
+    } catch {
+      setStatusMessage({
+        type: "error",
+        text: "Error de red al abrir el portal de pagos.",
       });
     } finally {
       setBusyAction(null);
@@ -327,8 +362,10 @@ export function AccountModal() {
   };
 
   const subKey = subscription
-    ? `${subscription.tier}-${subscription.billing_interval}`
+    ? `${subscription.plan}-${subscription.billing_cycle}`
     : "";
+  const isCanceledRenewal = subscription?.status === "canceled";
+  const isPastDue = subscription?.status === "past_due";
 
   return (
     <>
@@ -626,12 +663,12 @@ export function AccountModal() {
                     <div>
                       <p className="text-sm font-extrabold text-white">
                         {subscription
-                          ? `${TIER_LABELS[subscription.tier]} Activo`
+                          ? `${PLAN_LABELS[subscription.plan]} ${isCanceledRenewal ? "(Cancelado)" : isPastDue ? "(Pago Pendiente)" : "Activo"}`
                           : "Sin abono activo"}
                       </p>
                       <p className="mt-0.5 text-xs text-[#A3B8AC]">
                         {subscription
-                          ? TIER_PRICING[subKey] ?? "Membresía oficial vigente"
+                          ? PLAN_PRICING[subKey] ?? "Membresía oficial vigente"
                           : "Adquiere un abono oficial para obtener boletos gratis."}
                       </p>
                     </div>
@@ -641,14 +678,16 @@ export function AccountModal() {
                     <span
                       className={cn(
                         "rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase",
-                        subscription.cancel_at_period_end
+                        isCanceledRenewal || isPastDue
                           ? "border-amber-400/40 bg-amber-400/10 text-amber-300"
                           : "border-[#4ADE80]/40 bg-[#00A84F]/15 text-[#4ADE80]",
                       )}
                     >
-                      {subscription.cancel_at_period_end
+                      {isCanceledRenewal
                         ? "NO SE RENOVARÁ"
-                        : "ACTIVO"}
+                        : isPastDue
+                          ? "PAGO PENDIENTE"
+                          : "ACTIVO"}
                     </span>
                   )}
                 </div>
@@ -659,7 +698,8 @@ export function AccountModal() {
                       type="button"
                       disabled={
                         busyAction === "subscription" ||
-                        subscription.cancel_at_period_end
+                        busyAction === "portal" ||
+                        isCanceledRenewal
                       }
                       onClick={() => handleSubscriptionToggle("cancel")}
                       className="rounded-full border border-[#1E5631]/70 bg-[#0C1D14] px-4 py-2 text-xs font-semibold text-[#A3B8AC] transition hover:border-white/30 hover:text-white disabled:opacity-45"
@@ -671,13 +711,30 @@ export function AccountModal() {
                       type="button"
                       disabled={
                         busyAction === "subscription" ||
-                        !subscription.cancel_at_period_end
+                        busyAction === "portal" ||
+                        !isCanceledRenewal
                       }
                       onClick={() => handleSubscriptionToggle("reactivate")}
                       className="rounded-full border border-[#4ADE80]/45 bg-[#00A84F]/15 px-4 py-2 text-xs font-bold text-[#4ADE80] transition hover:bg-[#00A84F]/25 disabled:opacity-45"
                     >
                       Reactivar membresía
                     </button>
+
+                    {subscription.stripe_customer_id && (
+                      <button
+                        type="button"
+                        disabled={
+                          busyAction === "subscription" ||
+                          busyAction === "portal"
+                        }
+                        onClick={handleOpenBillingPortal}
+                        className="rounded-full border border-[#1E5631]/70 bg-[#07130C] px-4 py-2 text-xs font-semibold text-white transition hover:border-[#4ADE80]/50 disabled:opacity-45"
+                      >
+                        {busyAction === "portal"
+                          ? "Abriendo portal..."
+                          : "Administrar método de pago"}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

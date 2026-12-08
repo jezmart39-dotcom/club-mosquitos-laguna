@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { FloatingNavbar } from "@/components/layout/FloatingNavbar";
 import { Footer } from "@/components/layout/Footer";
 import { HeroSection } from "@/components/home/HeroSection";
+import { CheckoutSuccessModal } from "@/components/payments/CheckoutSuccessModal";
 import { MatchesSection } from "@/modules/matches/MatchesSection";
 import { StandingsSection } from "@/modules/standings/StandingsSection";
 import { SquadSection } from "@/modules/squad/SquadSection";
@@ -38,6 +39,9 @@ export default function HomePage() {
           <TicketsSection />
         </Suspense>
       </main>
+      <Suspense fallback={null}>
+        <CheckoutSuccessModal />
+      </Suspense>
       <Footer />
     </div>
   );

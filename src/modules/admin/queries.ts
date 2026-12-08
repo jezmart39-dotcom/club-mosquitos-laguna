@@ -99,7 +99,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     client
       .from("tickets")
       .select("*")
-      .order("purchased_at", { ascending: false }),
+      .order("created_at", { ascending: false }),
     client.from("profiles").select("*"),
   ]);
 
@@ -131,15 +131,17 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   });
 
   const ticketBuyers: AdminTicketBuyerRow[] = rawTickets.map((ticket) => {
-    const profile = profileMap.get(ticket.user_id);
+    const profile = ticket.user_id ? profileMap.get(ticket.user_id) : undefined;
     const match = matchMap.get(ticket.match_id);
     return {
       ...ticket,
       buyer_name:
+        ticket.buyer_name?.trim() ||
         profile?.username?.trim() ||
         profile?.email?.split("@")[0] ||
         "Aficionado",
-      buyer_email: profile?.email || "Sin correo",
+      buyer_email:
+        ticket.buyer_email?.trim() || profile?.email || "Sin correo",
       match_opponent: match?.opponent || "Partido",
       match_label: match
         ? `vs ${match.opponent}`
@@ -148,22 +150,22 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   });
 
   const activeSubs = subscribers.filter((sub) => sub.status === "active");
-  const goldCount = activeSubs.filter((s) => s.tier === "gold").length;
-  const silverCount = activeSubs.filter((s) => s.tier === "silver").length;
-  const standardCount = activeSubs.filter((s) => s.tier === "standard").length;
+  const goldCount = activeSubs.filter((s) => s.plan === "gold").length;
+  const silverCount = activeSubs.filter((s) => s.plan === "silver").length;
+  const standardCount = activeSubs.filter((s) => s.plan === "estandar").length;
 
   const pendingRewardsCount = activeSubs.filter(
     (s) =>
-      (s.tier === "gold" || s.tier === "silver") && s.reward_delivered === false,
+      (s.plan === "gold" || s.plan === "silver") && s.reward_delivered === false,
   ).length;
 
-  const paidTickets = ticketBuyers.filter((t) => t.claim_type === "paid");
+  const paidTickets = ticketBuyers.filter((t) => t.ticket_type === "paid");
   const paidTicketsRevenueMxn = paidTickets.reduce(
-    (acc, t) => acc + (t.amount_paid_mxn ?? 5),
+    (acc, t) => acc + Number(t.amount_paid_mxn ?? 5),
     0,
   );
   const subscriberTicketsCount = ticketBuyers.filter(
-    (t) => t.claim_type === "subscriber_free",
+    (t) => t.ticket_type === "subscriber_free",
   ).length;
 
   return {

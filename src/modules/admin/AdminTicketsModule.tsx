@@ -133,7 +133,7 @@ export function AdminTicketsModule({
               </tr>
             ) : (
               filteredBuyers.map((buyer) => {
-                const isFree = buyer.claim_type === "subscriber_free";
+                const isFree = buyer.ticket_type === "subscriber_free";
                 return (
                   <tr
                     key={buyer.id}
@@ -157,11 +157,13 @@ export function AdminTicketsModule({
                             : "border-[#1E5631]/70 bg-[#0C1D14] text-white",
                         )}
                       >
-                        {isFree ? "Abonado Gratis" : "Pagado $5 MXN"}
+                        {isFree
+                          ? "Abonado Gratis"
+                          : `Pagado $${buyer.amount_paid_mxn} MXN`}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-right text-[#A3B8AC] tabular-nums">
-                      {formatPurchaseDate(buyer.purchased_at)}
+                      {formatPurchaseDate(buyer.created_at)}
                     </td>
                   </tr>
                 );

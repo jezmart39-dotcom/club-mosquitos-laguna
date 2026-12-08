@@ -45,7 +45,7 @@ export function AdminDashboard({
   const pendingRewardsCount = mergedSubscribers.filter(
     (s) =>
       s.status === "active" &&
-      (s.tier === "gold" || s.tier === "silver") &&
+      (s.plan === "gold" || s.plan === "silver") &&
       !s.reward_delivered,
   ).length;
 

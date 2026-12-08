@@ -35,7 +35,7 @@ export async function GET() {
         .from("subscriptions")
         .select("*")
         .eq("user_id", user.id)
-        .eq("status", "active")
+        .in("status", ["active", "canceled", "past_due"])
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle(),

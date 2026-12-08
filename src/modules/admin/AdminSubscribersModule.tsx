@@ -13,19 +13,19 @@ interface AdminSubscribersModuleProps {
   onNotify: (type: "success" | "error", text: string) => void;
 }
 
-type SubscriberTab = "gold" | "silver" | "standard" | "pending";
+type SubscriberTab = "gold" | "silver" | "estandar" | "pending";
 
 const TABS: { id: SubscriberTab; label: string }[] = [
   { id: "gold", label: "GOLD" },
   { id: "silver", label: "SILVER" },
-  { id: "standard", label: "ESTÁNDAR" },
+  { id: "estandar", label: "ESTÁNDAR" },
   { id: "pending", label: "PENDIENTES DE ENTREGA" },
 ];
 
-const REWARD_COPY: Record<AdminSubscriberRow["tier"], string> = {
+const REWARD_COPY: Record<AdminSubscriberRow["plan"], string> = {
   gold: "Playera oficial autografiada + carta y postal",
   silver: "Tarjeta / postal firmada por el equipo",
-  standard: "Boletos gratis de todo el torneo",
+  estandar: "Boletos gratis de todo el torneo",
 };
 
 export function AdminSubscribersModule({
@@ -40,11 +40,11 @@ export function AdminSubscribersModule({
     if (activeTab === "pending") {
       return (
         sub.status === "active" &&
-        (sub.tier === "gold" || sub.tier === "silver") &&
+        (sub.plan === "gold" || sub.plan === "silver") &&
         !sub.reward_delivered
       );
     }
-    return sub.tier === activeTab;
+    return sub.plan === activeTab;
   });
 
   const handleToggleReward = (sub: AdminSubscriberRow) => {
@@ -127,9 +127,9 @@ export function AdminSubscribersModule({
         ) : (
           filteredSubscribers.map((sub) => {
             const showChecklist =
-              sub.tier === "gold" || sub.tier === "silver";
+              sub.plan === "gold" || sub.plan === "silver";
             const intervalLabel =
-              sub.billing_interval === "monthly" ? "Mensual" : "Semestral";
+              sub.billing_cycle === "monthly" ? "Mensual" : "Semestral";
 
             return (
               <div
@@ -142,12 +142,11 @@ export function AdminSubscribersModule({
                       {sub.subscriber_name}
                     </p>
                     <span className="rounded-full border border-[#1E5631]/60 bg-[#0C1D14] px-2 py-0.5 text-[10px] font-bold text-[#4ADE80] uppercase">
-                      {sub.tier} • {intervalLabel}
+                      {sub.plan} • {intervalLabel}
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-[#A3B8AC]">
-                    {sub.subscriber_email} —{" "}
-                    {sub.reward_notes ?? REWARD_COPY[sub.tier]}
+                    {sub.subscriber_email} — {REWARD_COPY[sub.plan]}
                   </p>
                 </div>
 
