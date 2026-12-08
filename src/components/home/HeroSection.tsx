@@ -1,12 +1,17 @@
 "use client";
 
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { useSmoothScroll } from "@/components/layout/SmoothScrollProvider";
 
-export function HeroSection() {
+interface HeroSectionProps {
+  heroImageUrl?: string | null;
+}
+
+export function HeroSection({ heroImageUrl = null }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
+  const grainFilterId = useId();
   const { scrollTo } = useSmoothScroll();
 
   const { scrollYProgress } = useScroll({
@@ -24,28 +29,93 @@ export function HeroSection() {
       ref={sectionRef}
       className="relative flex min-h-[100dvh] items-end justify-start overflow-hidden pt-28 pb-16"
     >
-      {/* Clean dark atmospheric backdrop prepared for /images/hero-player.jpg */}
+      {/* Parallax background image or dark atmospheric fallback */}
       <motion.div
         style={{ y: backdropY, scale: backdropScale }}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[#040B07]"
       >
+        {heroImageUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={heroImageUrl}
+            alt=""
+            className="pointer-events-none h-full w-full object-cover object-top select-none sm:object-center"
+          />
+        ) : (
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 68% 60% at 72% 38%, rgba(0, 168, 79, 0.24) 0%, rgba(10, 28, 18, 0.55) 42%, rgba(4, 11, 7, 0.98) 78%)",
+            }}
+          />
+        )}
+
+        {/* Cinematic dark gradient protecting lower-left Old English title & CTAs */}
         <div
-          className="absolute inset-0"
+          className="pointer-events-none absolute inset-0"
           style={{
-            background:
-              "radial-gradient(ellipse 68% 60% at 72% 38%, rgba(0, 168, 79, 0.24) 0%, rgba(10, 28, 18, 0.55) 42%, rgba(4, 11, 7, 0.98) 78%)",
+            background: heroImageUrl
+              ? "linear-gradient(90deg, rgba(4, 11, 7, 0.92) 0%, rgba(4, 11, 7, 0.68) 42%, rgba(4, 11, 7, 0.26) 100%)"
+              : "linear-gradient(90deg, rgba(4, 11, 7, 0.92) 0%, rgba(4, 11, 7, 0.58) 46%, rgba(4, 11, 7, 0.22) 100%)",
           }}
         />
         <div
-          className="absolute inset-0"
+          className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "linear-gradient(90deg, rgba(4, 11, 7, 0.92) 0%, rgba(4, 11, 7, 0.58) 46%, rgba(4, 11, 7, 0.22) 100%)",
+              "radial-gradient(ellipse 75% 65% at 15% 88%, rgba(4, 11, 7, 0.85) 0%, rgba(4, 11, 7, 0.25) 55%, transparent 80%)",
           }}
         />
-        <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#040B07] via-[#040B07]/75 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#040B07] via-[#040B07]/75 to-transparent" />
       </motion.div>
+
+      {/* Stadium Volumetric Floodlight Beams */}
+      <motion.div
+        aria-hidden="true"
+        animate={{ opacity: [0.55, 0.82, 0.55] }}
+        transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        <div
+          className="pointer-events-none absolute -top-24 left-[14%] h-[78vh] w-[42vw] -rotate-12 blur-2xl"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(74, 222, 128, 0.14) 0%, rgba(0, 168, 79, 0.06) 45%, transparent 85%)",
+          }}
+        />
+        <div
+          className="pointer-events-none absolute -top-28 right-[8%] h-[82vh] w-[44vw] rotate-12 blur-2xl"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(220, 252, 231, 0.08) 0%, rgba(0, 168, 79, 0.09) 42%, transparent 82%)",
+          }}
+        />
+        <div
+          className="pointer-events-none absolute -top-20 left-1/2 h-[68vh] w-[36vw] -translate-x-1/2 blur-3xl"
+          style={{
+            background:
+              "radial-gradient(ellipse at top, rgba(74, 222, 128, 0.14) 0%, transparent 72%)",
+          }}
+        />
+      </motion.div>
+
+      {/* Subtle Editorial Film Grain Overlay */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 h-full w-full opacity-[0.04] mix-blend-overlay"
+      >
+        <filter id={grainFilterId}>
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.82"
+            numOctaves="3"
+            stitchTiles="stitch"
+          />
+        </filter>
+        <rect width="100%" height="100%" filter={`url(#${grainFilterId})`} />
+      </svg>
 
       <motion.div
         style={{ opacity: contentOpacity }}

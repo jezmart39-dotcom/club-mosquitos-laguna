@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { FloatingNavbar } from "@/components/layout/FloatingNavbar";
 import { Footer } from "@/components/layout/Footer";
 import { HeroSection } from "@/components/home/HeroSection";
+import { HeroSectionLoader } from "@/components/home/HeroSectionLoader";
 import { CheckoutSuccessModal } from "@/components/payments/CheckoutSuccessModal";
 import { MatchesSection } from "@/modules/matches/MatchesSection";
 import { StandingsSection } from "@/modules/standings/StandingsSection";
@@ -24,7 +25,9 @@ export default function HomePage() {
     <div className="relative flex min-h-screen flex-col">
       <FloatingNavbar />
       <main className="flex-1">
-        <HeroSection />
+        <Suspense fallback={<HeroSection heroImageUrl={null} />}>
+          <HeroSectionLoader />
+        </Suspense>
         <Suspense fallback={<SectionSkeleton heightClass="h-96" />}>
           <MatchesSection />
         </Suspense>

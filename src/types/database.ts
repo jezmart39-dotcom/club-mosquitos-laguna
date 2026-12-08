@@ -69,6 +69,12 @@ export interface GalleryPhoto {
   created_at: string;
 }
 
+export interface SiteSetting {
+  key: string;
+  value: string | null;
+  updated_at: string;
+}
+
 export interface Subscription {
   id: string;
   user_id: string;
@@ -293,6 +299,20 @@ export interface Database {
             referencedColumns: ["id"];
           },
         ];
+      };
+      site_settings: {
+        Row: TableRow<SiteSetting>;
+        Insert: {
+          key: string;
+          value?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          key?: string;
+          value?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
     };
     Views: Record<string, never>;

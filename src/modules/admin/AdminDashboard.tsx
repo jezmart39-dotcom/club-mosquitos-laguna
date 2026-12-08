@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AdminKpis } from "./AdminKpis";
+import { AdminHeroModule } from "./AdminHeroModule";
 import { AdminMatchesModule } from "./AdminMatchesModule";
 import { AdminShell, type AdminToast } from "./AdminShell";
 import { AdminSquadModule } from "./AdminSquadModule";
@@ -68,6 +69,10 @@ export function AdminDashboard({
       onDismissToast={() => setToast(null)}
     >
       <AdminKpis kpis={liveKpis} />
+      <AdminHeroModule
+        initialHeroUrl={initialData.heroImageUrl}
+        onNotify={showToast}
+      />
       <AdminMatchesModule
         matches={initialData.matches}
         onNotify={showToast}

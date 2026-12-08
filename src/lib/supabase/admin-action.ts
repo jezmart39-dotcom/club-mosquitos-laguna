@@ -40,7 +40,7 @@ export function revalidateClubRoutes() {
 export async function uploadClubMedia(
   client: NonNullable<Awaited<ReturnType<typeof getAuthorizedAdminClient>>>,
   file: File,
-  folder: "jerseys" | "gallery" | "team-logos",
+  folder: "jerseys" | "gallery" | "team-logos" | "hero",
 ): Promise<{ url: string } | { error: string }> {
   const allowedMap = folder === "team-logos" ? LOGO_IMAGE_TYPES : BASE_IMAGE_TYPES;
   const extension = allowedMap[file.type];

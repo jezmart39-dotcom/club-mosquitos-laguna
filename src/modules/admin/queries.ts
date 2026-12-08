@@ -33,6 +33,7 @@ export interface AdminKpis {
 }
 
 export interface AdminDashboardData {
+  heroImageUrl: string | null;
   matches: Match[];
   standings: Standing[];
   players: Player[];
@@ -47,6 +48,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
 
   if (!client) {
     return {
+      heroImageUrl: null,
       matches: [],
       standings: [],
       players: [],
@@ -67,6 +69,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   }
 
   const [
+    heroSettingRes,
     matchesRes,
     standingsRes,
     playersRes,
@@ -75,6 +78,11 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     ticketsRes,
     profilesRes,
   ] = await Promise.all([
+    client
+      .from("site_settings")
+      .select("value")
+      .eq("key", "hero_image_url")
+      .maybeSingle(),
     client
       .from("matches")
       .select("*")
@@ -169,6 +177,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   ).length;
 
   return {
+    heroImageUrl: heroSettingRes.data?.value ?? null,
     matches,
     standings,
     players,
