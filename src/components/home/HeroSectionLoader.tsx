@@ -8,14 +8,19 @@ export async function HeroSectionLoader() {
 
   try {
     const supabase = await createClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("site_settings")
       .select("value")
       .eq("key", "hero_image_url")
       .maybeSingle();
 
+    if (error) {
+      console.error("[HeroSectionLoader] site_settings query error:", error);
+    }
+
     heroImageUrl = data?.value ?? null;
-  } catch {
+  } catch (err) {
+    console.error("[HeroSectionLoader] unexpected error:", err);
     heroImageUrl = null;
   }
 

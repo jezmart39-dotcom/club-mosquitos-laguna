@@ -19,7 +19,7 @@ export function HeroSection({ heroImageUrl = null }: HeroSectionProps) {
     offset: ["start start", "end start"],
   });
 
-  const backdropY = useTransform(scrollYProgress, [0, 1], ["0%", "16%"]);
+  const backdropY = useTransform(scrollYProgress, [0, 1], ["0%", "14%"]);
   const backdropScale = useTransform(scrollYProgress, [0, 1], [1, 1.06]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.35]);
 
@@ -27,121 +27,96 @@ export function HeroSection({ heroImageUrl = null }: HeroSectionProps) {
     <section
       id="hero"
       ref={sectionRef}
-      className="relative flex min-h-[100dvh] items-end justify-start overflow-x-clip pt-28 pb-16"
+      className="relative isolate flex min-h-screen w-full items-end justify-start overflow-hidden pt-28 pb-16"
     >
-      {/* Parallax background image or dark atmospheric backdrop with seamless bottom mask */}
-      <div
+      {/* Capa 1 (z-0): Custom Hero Image or Dark Emerald Atmospheric Fallback */}
+      <motion.div
         aria-hidden="true"
-        style={{
-          maskImage:
-            "linear-gradient(to bottom, black 0%, black 74%, transparent 100%)",
-          WebkitMaskImage:
-            "linear-gradient(to bottom, black 0%, black 74%, transparent 100%)",
-        }}
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+        style={{ y: backdropY, scale: backdropScale }}
+        className="pointer-events-none absolute inset-0 z-0"
       >
-        <motion.div
-          style={{ y: backdropY, scale: backdropScale }}
-          className="pointer-events-none absolute inset-0"
-        >
-          {heroImageUrl ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={heroImageUrl}
-              alt=""
-              className="pointer-events-none h-full w-full object-cover object-top select-none sm:object-center"
-            />
-          ) : (
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  "radial-gradient(ellipse 68% 60% at 72% 38%, rgba(0, 168, 79, 0.24) 0%, rgba(10, 28, 18, 0.45) 45%, transparent 78%)",
-              }}
-            />
-          )}
-
-          {/* Cinematic dark gradient protecting lower-left Old English title & CTAs */}
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background: heroImageUrl
-                ? "linear-gradient(90deg, rgba(4, 11, 7, 0.9) 0%, rgba(4, 11, 7, 0.62) 42%, rgba(4, 11, 7, 0.18) 100%)"
-                : "linear-gradient(90deg, rgba(4, 11, 7, 0.72) 0%, rgba(4, 11, 7, 0.38) 46%, transparent 90%)",
-            }}
+        {heroImageUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={heroImageUrl}
+            alt="Club Mosquitos Laguna"
+            className="pointer-events-none h-full w-full object-cover object-center select-none"
           />
+        ) : (
           <div
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(ellipse 75% 65% at 15% 84%, rgba(4, 11, 7, 0.78) 0%, rgba(4, 11, 7, 0.2) 55%, transparent 80%)",
+                "radial-gradient(ellipse 68% 60% at 72% 38%, rgba(0, 168, 79, 0.24) 0%, rgba(10, 28, 18, 0.45) 45%, transparent 78%)",
             }}
           />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#040B07] via-[#040B07]/60 to-transparent" />
-        </motion.div>
-      </div>
-
-      {/* Stadium Volumetric Floodlight Beams fading cleanly before section edge */}
-      <motion.div
-        aria-hidden="true"
-        animate={{ opacity: [0.55, 0.82, 0.55] }}
-        transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-        style={{
-          maskImage:
-            "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
-          WebkitMaskImage:
-            "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
-        }}
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-      >
-        <div
-          className="pointer-events-none absolute -top-24 left-[14%] h-[78vh] w-[42vw] -rotate-12 blur-2xl"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(74, 222, 128, 0.14) 0%, rgba(0, 168, 79, 0.06) 45%, transparent 85%)",
-          }}
-        />
-        <div
-          className="pointer-events-none absolute -top-28 right-[8%] h-[82vh] w-[44vw] rotate-12 blur-2xl"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(220, 252, 231, 0.08) 0%, rgba(0, 168, 79, 0.09) 42%, transparent 82%)",
-          }}
-        />
-        <div
-          className="pointer-events-none absolute -top-20 left-1/2 h-[68vh] w-[36vw] -translate-x-1/2 blur-3xl"
-          style={{
-            background:
-              "radial-gradient(ellipse at top, rgba(74, 222, 128, 0.14) 0%, transparent 72%)",
-          }}
-        />
+        )}
       </motion.div>
 
-      {/* Subtle Editorial Film Grain Overlay fading smoothly into page background */}
-      <svg
+      {/* Capa 2 (z-10): Stadium Floodlight Beams, Film Grain, Lower-Left Contrast & Bottom Blend */}
+      <div
         aria-hidden="true"
-        style={{
-          maskImage:
-            "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
-          WebkitMaskImage:
-            "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
-        }}
-        className="pointer-events-none absolute inset-0 -z-10 h-full w-full opacity-[0.04] mix-blend-overlay"
+        className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
       >
-        <filter id={grainFilterId}>
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.82"
-            numOctaves="3"
-            stitchTiles="stitch"
-          />
-        </filter>
-        <rect width="100%" height="100%" filter={`url(#${grainFilterId})`} />
-      </svg>
+        {/* Concentrated lower-left vignette so center/right artwork stays clearly visible */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 62% 58% at 14% 88%, rgba(4, 11, 7, 0.88) 0%, rgba(4, 11, 7, 0.48) 44%, transparent 78%)",
+          }}
+        />
 
+        {/* Stadium Volumetric Floodlight Beams */}
+        <motion.div
+          animate={{ opacity: [0.5, 0.78, 0.5] }}
+          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+          className="pointer-events-none absolute inset-0"
+        >
+          <div
+            className="pointer-events-none absolute -top-24 left-[14%] h-[78vh] w-[42vw] -rotate-12 blur-2xl"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(74, 222, 128, 0.14) 0%, rgba(0, 168, 79, 0.06) 45%, transparent 85%)",
+            }}
+          />
+          <div
+            className="pointer-events-none absolute -top-28 right-[8%] h-[82vh] w-[44vw] rotate-12 blur-2xl"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(220, 252, 231, 0.08) 0%, rgba(0, 168, 79, 0.09) 42%, transparent 82%)",
+            }}
+          />
+          <div
+            className="pointer-events-none absolute -top-20 left-1/2 h-[68vh] w-[36vw] -translate-x-1/2 blur-3xl"
+            style={{
+              background:
+                "radial-gradient(ellipse at top, rgba(74, 222, 128, 0.14) 0%, transparent 72%)",
+            }}
+          />
+        </motion.div>
+
+        {/* Subtle Editorial Film Grain Overlay */}
+        <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.04] mix-blend-overlay">
+          <filter id={grainFilterId}>
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.82"
+              numOctaves="3"
+              stitchTiles="stitch"
+            />
+          </filter>
+          <rect width="100%" height="100%" filter={`url(#${grainFilterId})`} />
+        </svg>
+
+        {/* Smooth bottom edge fusion into Matches section */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#040B07] via-[#040B07]/70 to-transparent" />
+      </div>
+
+      {/* Capa 3 (z-20): Hero Content */}
       <motion.div
         style={{ opacity: contentOpacity }}
-        className="mx-auto w-full max-w-6xl px-4 sm:px-6"
+        className="relative z-20 mx-auto w-full max-w-6xl px-4 sm:px-6"
       >
         <div className="max-w-2xl">
           <motion.div
