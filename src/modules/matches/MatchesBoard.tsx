@@ -3,7 +3,6 @@
 import { startTransition, useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Calendar, History, MapPin, Search, X } from "lucide-react";
-import { ClubCrest } from "@/components/ui/ClubCrest";
 import { cn } from "@/lib/utils";
 import type { Match } from "@/types/database";
 
@@ -380,7 +379,12 @@ export function MatchesBoard({
 
                     <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-4 text-center">
                       <div className="flex flex-col items-center gap-2.5">
-                        <ClubCrest size="lg" />
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src="/images/escudo-mosquitos.png"
+                          alt="Club Mosquitos Laguna"
+                          className="h-20 w-20 object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
+                        />
                         <div>
                           <p className="text-sm font-bold text-white sm:text-base">
                             {homeTeamName}

@@ -3,7 +3,6 @@
 import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Menu, User, X } from "lucide-react";
-import { ClubCrest } from "@/components/ui/ClubCrest";
 import { scrollToTargetNative } from "@/components/layout/SmoothScrollProvider";
 import { cn } from "@/lib/utils";
 import { useAccount } from "@/modules/account/AccountProvider";
@@ -117,9 +116,14 @@ export function FloatingNavbar() {
             }}
             className="flex items-center gap-2.5 rounded-full pr-2 transition-opacity hover:opacity-90"
           >
-            <ClubCrest size="sm" />
-            <span className="text-sm font-extrabold tracking-[0.14em] text-white sm:text-base">
-              MOSQUITOS
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/escudo-mosquitos.png"
+              alt="Escudo Club Mosquitos Laguna"
+              className="h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9"
+            />
+            <span className="font-old-english text-xl leading-none text-white drop-shadow-[0_0_12px_rgba(74,222,128,0.3)] sm:text-2xl">
+              Mosquitos
             </span>
           </a>
 
