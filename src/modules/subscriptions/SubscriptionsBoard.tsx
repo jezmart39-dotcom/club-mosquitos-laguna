@@ -146,8 +146,8 @@ export function SubscriptionsBoard() {
         transition={{ duration: 0.5, ease: "easeOut" }}
         className="mb-10 text-center"
       >
-        <h2 className="text-2xl font-extrabold tracking-tight text-white uppercase sm:text-3xl">
-          ABONOS OFICIALES
+        <h2 className="font-old-english text-3xl leading-tight text-white drop-shadow-[0_0_20px_rgba(0,168,79,0.28)] sm:text-4xl md:text-5xl">
+          Abonos Oficiales
         </h2>
         <p className="mt-2 text-sm text-[#A3B8AC]">
           Asegura tu lugar todo el torneo y disfruta beneficios exclusivos del

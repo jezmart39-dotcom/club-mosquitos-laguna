@@ -55,9 +55,9 @@ export function StandingsBoard({ standings, ourClub }: StandingsBoardProps) {
       >
         <h2
           id={tableHeadingId}
-          className="text-2xl font-extrabold tracking-tight text-white uppercase sm:text-3xl"
+          className="font-old-english text-3xl leading-tight text-white drop-shadow-[0_0_20px_rgba(0,168,79,0.28)] sm:text-4xl md:text-5xl"
         >
-          POSICIÓN EN LA TABLA
+          Posición en la Tabla
         </h2>
         <p className="mt-1.5 text-sm text-[#A3B8AC]">
           Rendimiento actual de Club Mosquitos Laguna y clasificación general de

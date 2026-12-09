@@ -215,8 +215,8 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
           <span className="text-[11px] font-bold tracking-[0.16em] text-[#4ADE80] uppercase">
             TAQUILLA DIGITAL • $5 MXN / BOLETO
           </span>
-          <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white uppercase sm:text-3xl">
-            BOLETOS DE PARTIDOS
+          <h2 className="font-old-english mt-1 text-3xl leading-tight text-white drop-shadow-[0_0_20px_rgba(0,168,79,0.28)] sm:text-4xl md:text-5xl">
+            Boletos del Partido
           </h2>
           <p className="mt-1 text-sm text-[#A3B8AC]">
             {hasActiveSubscription

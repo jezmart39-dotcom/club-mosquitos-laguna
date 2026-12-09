@@ -8,7 +8,7 @@ export function Footer() {
 
   return (
     <>
-      <footer className="border-t border-[#1E5631]/30 bg-[#040B07]/95 py-8">
+      <footer className="py-10">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-[#A3B8AC] sm:flex-row sm:px-6">
           <p>Derechos Reservados © Club Mosquitos Laguna</p>
 

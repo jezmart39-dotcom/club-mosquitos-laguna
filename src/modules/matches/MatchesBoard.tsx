@@ -222,7 +222,7 @@ export function MatchesBoard({
         transition={{ duration: 0.55, ease: "easeOut" }}
         className="mb-8"
       >
-        <h2 className="font-old-english text-3xl text-white drop-shadow-[0_0_20px_rgba(0,168,79,0.28)] sm:text-4xl lg:text-[2.75rem]">
+        <h2 className="font-old-english text-3xl leading-tight text-white drop-shadow-[0_0_20px_rgba(0,168,79,0.28)] sm:text-4xl md:text-5xl">
           Partidos - Próximos Partidos
         </h2>
       </motion.div>

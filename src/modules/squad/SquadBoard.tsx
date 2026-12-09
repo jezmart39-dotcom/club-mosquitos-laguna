@@ -64,8 +64,8 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
         className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"
       >
         <div>
-          <h2 className="text-2xl font-extrabold tracking-tight text-white uppercase sm:text-3xl">
-            JUGADORES
+          <h2 className="font-old-english text-3xl leading-tight text-white drop-shadow-[0_0_20px_rgba(0,168,79,0.28)] sm:text-4xl md:text-5xl">
+            Jugadores
           </h2>
           <p className="mt-1.5 text-sm text-[#A3B8AC]">
             Plantilla oficial del Club Mosquitos Laguna.
@@ -185,7 +185,7 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
         className="mt-16"
       >
         <div className="mb-6 flex items-center justify-between gap-4">
-          <h3 className="text-xl font-extrabold text-white sm:text-2xl">
+          <h3 className="font-old-english text-3xl leading-tight text-white drop-shadow-[0_0_20px_rgba(0,168,79,0.28)] sm:text-4xl md:text-5xl">
             Galería del Equipo
           </h3>
           <span className="text-xs font-medium text-[#A3B8AC]">

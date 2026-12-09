@@ -27,55 +27,70 @@ export function HeroSection({ heroImageUrl = null }: HeroSectionProps) {
     <section
       id="hero"
       ref={sectionRef}
-      className="relative flex min-h-[100dvh] items-end justify-start overflow-hidden pt-28 pb-16"
+      className="relative flex min-h-[100dvh] items-end justify-start overflow-x-clip pt-28 pb-16"
     >
-      {/* Parallax background image or dark atmospheric fallback */}
-      <motion.div
-        style={{ y: backdropY, scale: backdropScale }}
+      {/* Parallax background image or dark atmospheric backdrop with seamless bottom mask */}
+      <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[#040B07]"
+        style={{
+          maskImage:
+            "linear-gradient(to bottom, black 0%, black 74%, transparent 100%)",
+          WebkitMaskImage:
+            "linear-gradient(to bottom, black 0%, black 74%, transparent 100%)",
+        }}
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
       >
-        {heroImageUrl ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={heroImageUrl}
-            alt=""
-            className="pointer-events-none h-full w-full object-cover object-top select-none sm:object-center"
+        <motion.div
+          style={{ y: backdropY, scale: backdropScale }}
+          className="pointer-events-none absolute inset-0"
+        >
+          {heroImageUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={heroImageUrl}
+              alt=""
+              className="pointer-events-none h-full w-full object-cover object-top select-none sm:object-center"
+            />
+          ) : (
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(ellipse 68% 60% at 72% 38%, rgba(0, 168, 79, 0.24) 0%, rgba(10, 28, 18, 0.45) 45%, transparent 78%)",
+              }}
+            />
+          )}
+
+          {/* Cinematic dark gradient protecting lower-left Old English title & CTAs */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: heroImageUrl
+                ? "linear-gradient(90deg, rgba(4, 11, 7, 0.9) 0%, rgba(4, 11, 7, 0.62) 42%, rgba(4, 11, 7, 0.18) 100%)"
+                : "linear-gradient(90deg, rgba(4, 11, 7, 0.72) 0%, rgba(4, 11, 7, 0.38) 46%, transparent 90%)",
+            }}
           />
-        ) : (
           <div
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(ellipse 68% 60% at 72% 38%, rgba(0, 168, 79, 0.24) 0%, rgba(10, 28, 18, 0.55) 42%, rgba(4, 11, 7, 0.98) 78%)",
+                "radial-gradient(ellipse 75% 65% at 15% 84%, rgba(4, 11, 7, 0.78) 0%, rgba(4, 11, 7, 0.2) 55%, transparent 80%)",
             }}
           />
-        )}
+        </motion.div>
+      </div>
 
-        {/* Cinematic dark gradient protecting lower-left Old English title & CTAs */}
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background: heroImageUrl
-              ? "linear-gradient(90deg, rgba(4, 11, 7, 0.92) 0%, rgba(4, 11, 7, 0.68) 42%, rgba(4, 11, 7, 0.26) 100%)"
-              : "linear-gradient(90deg, rgba(4, 11, 7, 0.92) 0%, rgba(4, 11, 7, 0.58) 46%, rgba(4, 11, 7, 0.22) 100%)",
-          }}
-        />
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 75% 65% at 15% 88%, rgba(4, 11, 7, 0.85) 0%, rgba(4, 11, 7, 0.25) 55%, transparent 80%)",
-          }}
-        />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#040B07] via-[#040B07]/75 to-transparent" />
-      </motion.div>
-
-      {/* Stadium Volumetric Floodlight Beams */}
+      {/* Stadium Volumetric Floodlight Beams fading cleanly before section edge */}
       <motion.div
         aria-hidden="true"
         animate={{ opacity: [0.55, 0.82, 0.55] }}
         transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+        style={{
+          maskImage:
+            "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
+          WebkitMaskImage:
+            "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
+        }}
         className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
       >
         <div
@@ -101,9 +116,15 @@ export function HeroSection({ heroImageUrl = null }: HeroSectionProps) {
         />
       </motion.div>
 
-      {/* Subtle Editorial Film Grain Overlay */}
+      {/* Subtle Editorial Film Grain Overlay fading smoothly into page background */}
       <svg
         aria-hidden="true"
+        style={{
+          maskImage:
+            "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
+          WebkitMaskImage:
+            "linear-gradient(to bottom, black 0%, black 70%, transparent 100%)",
+        }}
         className="pointer-events-none absolute inset-0 -z-10 h-full w-full opacity-[0.04] mix-blend-overlay"
       >
         <filter id={grainFilterId}>
