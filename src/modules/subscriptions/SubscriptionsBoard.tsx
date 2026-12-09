@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   Ticket,
 } from "lucide-react";
-import { siVisa } from "simple-icons";
+import { siAmericanexpress, siVisa } from "simple-icons";
 import { Modal } from "@/components/ui/Modal";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { cn } from "@/lib/utils";
@@ -364,6 +364,17 @@ export function SubscriptionsBoard() {
           >
             mastercard
           </text>
+        </svg>
+
+        {/* Official American Express (AMEX) vector from simple-icons */}
+        <svg
+          viewBox="0 0 24 24"
+          className="h-7 w-7 overflow-visible rounded-sm"
+          role="img"
+          aria-label="American Express"
+        >
+          <rect width="24" height="24" rx="2" fill="#FFFFFF" />
+          <path d={siAmericanexpress.path} fill="#006FCF" />
         </svg>
       </motion.div>
 

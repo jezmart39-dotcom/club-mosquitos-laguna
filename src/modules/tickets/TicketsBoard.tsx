@@ -328,7 +328,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
         </p>
       )}
 
-      {/* Official Digital Ticket Preview + PNG / JPG download */}
+      {/* Official Digital Ticket Interactive Preview (downloads unlock only after purchase or claim) */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -338,15 +338,15 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
       >
         <div>
           <span className="text-[11px] font-bold tracking-[0.14em] text-[#4ADE80] uppercase">
-            VISTA PREVIA • FORMATO PNG / JPG
+            VISTA PREVIA INTERACTIVA
           </span>
           <h3 className="mt-2 text-2xl font-extrabold text-white">
             Tu Boleto Digital Oficial
           </h3>
           <p className="mt-2 text-xs leading-relaxed text-[#A3B8AC]">
-            Presenta el código QR directamente desde tu teléfono en los accesos
-            del Estadio Territorio Santos Mosquitos o descárgalo en alta
-            resolución.
+            Tu boleto digital con código QR único y folio oficial se desbloquea
+            y queda listo para descargar en PNG o JPG automáticamente al
+            completar tu compra o reclamo como abonado.
           </p>
         </div>
 
@@ -362,10 +362,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
                   : hasActiveSubscription
               }
               buyerName={activeClaimedTicket?.buyer_name ?? null}
-              showDownloadButtons
-              onDownloadError={(msg) =>
-                setTicketFeedback({ type: "error", text: msg })
-              }
+              showDownloadButtons={false}
             />
           )}
         </div>
