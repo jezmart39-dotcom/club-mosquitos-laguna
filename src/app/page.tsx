@@ -23,8 +23,18 @@ function SectionSkeleton({ heightClass }: { heightClass: string }) {
 export default function HomePage() {
   return (
     <div className="relative flex min-h-screen flex-col">
+      {/* Single continuous fixed ambient canvas (zero vertical tiling or section seams) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 bg-[#040B07]"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse 75% 50% at 50% -10%, rgba(0, 168, 79, 0.16) 0%, transparent 72%), radial-gradient(circle at 12% 38%, rgba(22, 163, 74, 0.08) 0%, transparent 45%), radial-gradient(circle at 88% 72%, rgba(15, 34, 24, 0.65) 0%, transparent 52%)",
+          backgroundRepeat: "no-repeat",
+        }}
+      />
       <FloatingNavbar />
-      <main className="flex-1">
+      <main className="flex-1 bg-transparent">
         <Suspense fallback={<HeroSection heroImageUrl={null} />}>
           <HeroSectionLoader />
         </Suspense>

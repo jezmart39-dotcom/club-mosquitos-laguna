@@ -24,6 +24,12 @@
   --font-old-english: var(--font-old-english), serif;
 }
 
+html,
+body {
+  background-color: #040b07;
+  background-image: none;
+}
+
 html {
   color-scheme: dark;
   overflow-x: clip;
@@ -32,24 +38,6 @@ html {
 }
 
 body {
-  background-color: #040b07;
-  background-image:
-    radial-gradient(
-      ellipse 75% 45% at 50% -8%,
-      rgba(0, 168, 79, 0.2) 0%,
-      rgba(10, 24, 17, 0.4) 48%,
-      transparent 78%
-    ),
-    radial-gradient(
-      circle at 12% 38%,
-      rgba(22, 163, 74, 0.08) 0%,
-      transparent 42%
-    ),
-    radial-gradient(
-      circle at 88% 68%,
-      rgba(15, 34, 24, 0.75) 0%,
-      transparent 48%
-    );
   color: var(--foreground);
   overflow-x: clip;
 }

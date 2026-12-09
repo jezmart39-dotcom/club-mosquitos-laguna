@@ -77,6 +77,7 @@ export function HeroSection({ heroImageUrl = null }: HeroSectionProps) {
                 "radial-gradient(ellipse 75% 65% at 15% 84%, rgba(4, 11, 7, 0.78) 0%, rgba(4, 11, 7, 0.2) 55%, transparent 80%)",
             }}
           />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#040B07] via-[#040B07]/60 to-transparent" />
         </motion.div>
       </div>
 
