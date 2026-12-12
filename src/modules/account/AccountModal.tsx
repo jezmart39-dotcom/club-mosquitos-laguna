@@ -713,37 +713,41 @@ export function AccountModal() {
                 EDITAR PERFIL
               </p>
 
-              <div className="relative mt-3 overflow-hidden rounded-2xl border border-[#1E5631]/45 bg-[#07130C]/85 p-4">
-                {profile?.banner_url && (
-                  <>
-                    {profile.banner_type === "video" ||
-                    /\.(mp4|webm)(\?|$)/i.test(profile.banner_url) ? (
-                      <video
-                        src={profile.banner_url}
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+              <div className="mt-3 overflow-hidden rounded-2xl border border-emerald-500/15 bg-[#07130D]">
+                {/* ZONA SUPERIOR — Banner 100% despejado sin botones encima */}
+                <div className="relative h-28 w-full overflow-hidden rounded-t-2xl bg-[radial-gradient(ellipse_80%_75%_at_70%_25%,rgba(0,168,79,0.28),rgba(12,29,20,0.92)_60%,#07130D_100%)] sm:h-36">
+                  {profile?.banner_url && (
+                    <>
+                      {profile.banner_type === "video" ||
+                      /\.(mp4|webm)(\?|$)/i.test(profile.banner_url) ? (
+                        <video
+                          src={profile.banner_url}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          className="pointer-events-none h-full w-full object-cover"
+                        />
+                      ) : (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={profile.banner_url}
+                          alt="Banner de perfil"
+                          className="pointer-events-none h-full w-full object-cover"
+                        />
+                      )}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#07130D]/70 to-transparent"
                       />
-                    ) : (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={profile.banner_url}
-                        alt="Banner de perfil"
-                        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                      />
-                    )}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#040B07]/85 via-[#040B07]/55 to-[#040B07]/35"
-                    />
-                  </>
-                )}
+                    </>
+                  )}
+                </div>
 
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#1E5631]/80 bg-[#0C1D14]/90">
+                {/* ZONA INFERIOR — Avatar + botones limpios debajo del banner */}
+                <div className="px-4 pt-3 pb-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="relative z-10 -mt-10 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#1E5631]/80 bg-[#0C1D14] ring-4 ring-[#07130D] sm:-mt-12 sm:h-20 sm:w-20">
                       {profile?.avatar_url ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
@@ -759,7 +763,7 @@ export function AccountModal() {
                       )}
                     </div>
 
-                    <div>
+                    <div className="flex flex-wrap items-center gap-2">
                       <input
                         ref={fileInputRef}
                         type="file"
@@ -769,9 +773,11 @@ export function AccountModal() {
                       />
                       <button
                         type="button"
-                        disabled={busyAction === "avatar" || busyAction === "banner"}
+                        disabled={
+                          busyAction === "avatar" || busyAction === "banner"
+                        }
                         onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-2 rounded-full border border-[#1E5631]/70 bg-[#0C1D14]/90 px-4 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:border-[#4ADE80]/60 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#1E5631]/70 bg-[#0C1D14] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#4ADE80]/60 disabled:opacity-60 sm:text-sm"
                       >
                         <Camera
                           className="h-3.5 w-3.5 text-[#4ADE80]"
@@ -783,46 +789,46 @@ export function AccountModal() {
                             : "Cambiar foto"}
                         </span>
                       </button>
-                    </div>
-                  </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      ref={bannerInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
-                      onChange={handleBannerChange}
-                      className="sr-only"
-                    />
-                    <button
-                      type="button"
-                      disabled={busyAction === "banner" || busyAction === "avatar"}
-                      onClick={() => bannerInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#1E5631]/70 bg-[#0C1D14]/90 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:border-[#4ADE80]/60 disabled:opacity-60"
-                    >
-                      <ImagePlus
-                        className="h-3.5 w-3.5 text-[#4ADE80]"
-                        aria-hidden="true"
+                      <input
+                        ref={bannerInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                        onChange={handleBannerChange}
+                        className="sr-only"
                       />
-                      <span>
-                        {busyAction === "banner"
-                          ? "Subiendo banner..."
-                          : "Cambiar banner"}
-                      </span>
-                    </button>
-
-                    {profile?.banner_url && (
                       <button
                         type="button"
-                        disabled={busyAction === "banner"}
-                        onClick={handleRemoveBanner}
-                        aria-label="Quitar banner"
-                        className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#040B07]/80 px-3 py-2 text-xs font-semibold text-[#A3B8AC] backdrop-blur-sm transition hover:border-rose-400/50 hover:text-white disabled:opacity-50"
+                        disabled={
+                          busyAction === "banner" || busyAction === "avatar"
+                        }
+                        onClick={() => bannerInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#1E5631]/70 bg-[#0C1D14] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#4ADE80]/60 disabled:opacity-60 sm:text-sm"
                       >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Quitar</span>
+                        <ImagePlus
+                          className="h-3.5 w-3.5 text-[#4ADE80]"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {busyAction === "banner"
+                            ? "Subiendo..."
+                            : "Cambiar banner"}
+                        </span>
                       </button>
-                    )}
+
+                      {profile?.banner_url && (
+                        <button
+                          type="button"
+                          disabled={busyAction === "banner"}
+                          onClick={handleRemoveBanner}
+                          aria-label="Quitar banner"
+                          className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#040B07]/85 px-3 py-1.5 text-xs font-semibold text-[#A3B8AC] transition hover:border-rose-400/50 hover:text-white disabled:opacity-50 sm:text-sm"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Quitar</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
