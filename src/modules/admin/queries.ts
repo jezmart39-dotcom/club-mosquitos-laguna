@@ -32,8 +32,12 @@ export interface AdminKpis {
   subscriberTicketsCount: number;
 }
 
+const DEFAULT_HERO_BADGE_TEXT =
+  "TEMPORADA 2026 • ESTADIO TERRITORIO SANTOS MOSQUITOS";
+
 export interface AdminDashboardData {
   heroImageUrl: string | null;
+  heroBadgeText: string;
   matches: Match[];
   standings: Standing[];
   players: Player[];
@@ -49,6 +53,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   if (!client) {
     return {
       heroImageUrl: null,
+      heroBadgeText: DEFAULT_HERO_BADGE_TEXT,
       matches: [],
       standings: [],
       players: [],
@@ -80,9 +85,8 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   ] = await Promise.all([
     client
       .from("site_settings")
-      .select("value")
-      .eq("key", "hero_image_url")
-      .maybeSingle(),
+      .select("key, value")
+      .in("key", ["hero_image_url", "hero_badge_text"]),
     client
       .from("matches")
       .select("*")
@@ -176,8 +180,15 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     (t) => t.ticket_type === "subscriber_free",
   ).length;
 
+  const settingsRows = heroSettingRes.data ?? [];
+  const heroImageUrl =
+    settingsRows.find((r) => r.key === "hero_image_url")?.value ?? null;
+  const rawBadgeText =
+    settingsRows.find((r) => r.key === "hero_badge_text")?.value?.trim() ?? "";
+
   return {
-    heroImageUrl: heroSettingRes.data?.value ?? null,
+    heroImageUrl,
+    heroBadgeText: rawBadgeText || DEFAULT_HERO_BADGE_TEXT,
     matches,
     standings,
     players,

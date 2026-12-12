@@ -71,6 +71,7 @@ export function AdminDashboard({
       <AdminKpis kpis={liveKpis} />
       <AdminHeroModule
         initialHeroUrl={initialData.heroImageUrl}
+        initialBadgeText={initialData.heroBadgeText}
         onNotify={showToast}
       />
       <AdminMatchesModule

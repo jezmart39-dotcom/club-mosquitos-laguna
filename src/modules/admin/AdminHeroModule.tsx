@@ -1,17 +1,21 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ImageIcon, RotateCcw, Upload } from "lucide-react";
+import { ImageIcon, RotateCcw, Save, Upload } from "lucide-react";
 import {
   resetHeroBannerAction,
+  updateHeroBadgeTextAction,
   uploadHeroBannerAction,
 } from "./hero-actions";
 
 const MAX_HERO_IMAGE_BYTES = 8 * 1024 * 1024;
+const DEFAULT_HERO_BADGE_TEXT =
+  "TEMPORADA 2026 • ESTADIO TERRITORIO SANTOS MOSQUITOS";
 
 interface AdminHeroModuleProps {
   initialHeroUrl: string | null;
+  initialBadgeText: string;
   onNotify: (type: "success" | "error", text: string) => void;
 }
 
@@ -23,12 +27,18 @@ const ALLOWED_HERO_TYPES = new Set([
 
 export function AdminHeroModule({
   initialHeroUrl,
+  initialBadgeText,
   onNotify,
 }: AdminHeroModuleProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const badgeInputId = useId();
   const [heroUrl, setHeroUrl] = useState<string | null>(initialHeroUrl);
+  const [badgeText, setBadgeText] = useState<string>(
+    initialBadgeText || DEFAULT_HERO_BADGE_TEXT,
+  );
   const [isPending, startTransition] = useTransition();
+  const [isSavingBadge, startBadgeTransition] = useTransition();
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -82,6 +92,27 @@ export function AdminHeroModule({
       onNotify(
         "success",
         result.message ?? "Fondo por defecto del Hero restablecido.",
+      );
+      router.refresh();
+    });
+  };
+
+  const handleSaveBadgeText = (event: React.FormEvent) => {
+    event.preventDefault();
+    startBadgeTransition(async () => {
+      const result = await updateHeroBadgeTextAction({ badgeText });
+      if (!result.ok || !result.data) {
+        onNotify(
+          "error",
+          result.error ?? "No se pudo actualizar el texto del cintillo.",
+        );
+        return;
+      }
+
+      setBadgeText(result.data.heroBadgeText);
+      onNotify(
+        "success",
+        result.message ?? "Texto del cintillo actualizado correctamente.",
       );
       router.refresh();
     });
@@ -171,6 +202,39 @@ export function AdminHeroModule({
           </div>
         )}
       </div>
+
+      <form
+        onSubmit={handleSaveBadgeText}
+        className="mt-5 rounded-xl border border-[#1E5631]/40 bg-[#07130C]/85 p-4"
+      >
+        <label
+          htmlFor={badgeInputId}
+          className="block text-[11px] font-bold tracking-[0.12em] text-[#4ADE80] uppercase"
+        >
+          Texto del Cintillo Superior (Hero)
+        </label>
+        <div className="mt-2 flex flex-col gap-2.5 sm:flex-row">
+          <input
+            id={badgeInputId}
+            type="text"
+            required
+            minLength={2}
+            maxLength={120}
+            value={badgeText}
+            onChange={(event) => setBadgeText(event.target.value)}
+            placeholder={DEFAULT_HERO_BADGE_TEXT}
+            className="flex-1 rounded-full border border-[#1E5631]/65 bg-[#040B07] px-4 py-2.5 text-xs font-semibold text-white placeholder:text-[#A3B8AC]/50 focus:border-[#4ADE80] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={isSavingBadge}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#00A84F] px-5 py-2.5 text-xs font-bold text-white shadow-[0_0_20px_rgba(0,168,79,0.35)] transition hover:bg-[#16A34A] disabled:opacity-60"
+          >
+            <Save className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{isSavingBadge ? "Guardando..." : "Guardar texto"}</span>
+          </button>
+        </div>
+      </form>
     </section>
   );
 }

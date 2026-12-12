@@ -9,6 +9,50 @@ import {
 } from "@/lib/supabase/admin-action";
 
 const HERO_SETTING_KEY = "hero_image_url";
+const HERO_BADGE_SETTING_KEY = "hero_badge_text";
+
+export async function updateHeroBadgeTextAction(input: {
+  badgeText: string;
+}): Promise<ActionResult<{ heroBadgeText: string }>> {
+  const client = await getAuthorizedAdminClient();
+  if (!client) {
+    return { ok: false, error: "No autorizado" };
+  }
+
+  const cleanText = input.badgeText.trim();
+  if (cleanText.length < 2) {
+    return {
+      ok: false,
+      error: "El texto del cintillo debe tener al menos 2 caracteres.",
+    };
+  }
+  if (cleanText.length > 120) {
+    return {
+      ok: false,
+      error: "El texto del cintillo no puede superar los 120 caracteres.",
+    };
+  }
+
+  const { error: upsertError } = await client.from("site_settings").upsert(
+    {
+      key: HERO_BADGE_SETTING_KEY,
+      value: cleanText,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "key" },
+  );
+
+  if (upsertError) {
+    return { ok: false, error: upsertError.message };
+  }
+
+  revalidateClubRoutes();
+  return {
+    ok: true,
+    message: "Texto del cintillo superior actualizado correctamente.",
+    data: { heroBadgeText: cleanText },
+  };
+}
 
 export async function uploadHeroBannerAction(
   formData: FormData,

@@ -5,11 +5,19 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { useSmoothScroll } from "@/components/layout/SmoothScrollProvider";
 
+const DEFAULT_HERO_BADGE_TEXT =
+  "TEMPORADA 2026 • ESTADIO TERRITORIO SANTOS MOSQUITOS";
+
 interface HeroSectionProps {
   heroImageUrl?: string | null;
+  heroBadgeText?: string | null;
 }
 
-export function HeroSection({ heroImageUrl = null }: HeroSectionProps) {
+export function HeroSection({
+  heroImageUrl = null,
+  heroBadgeText = DEFAULT_HERO_BADGE_TEXT,
+}: HeroSectionProps) {
+  const badgeText = heroBadgeText?.trim() || DEFAULT_HERO_BADGE_TEXT;
   const sectionRef = useRef<HTMLElement>(null);
   const grainFilterId = useId();
   const { scrollTo } = useSmoothScroll();
@@ -127,7 +135,7 @@ export function HeroSection({ heroImageUrl = null }: HeroSectionProps) {
           >
             <span className="h-2 w-2 animate-pulse rounded-full bg-[#4ADE80] shadow-[0_0_10px_#4ADE80]" />
             <span className="text-[11px] font-bold tracking-[0.14em] text-[#4ADE80] uppercase">
-              TEMPORADA 2026 • ESTADIO TERRITORIO SANTOS MOSQUITOS
+              {badgeText}
             </span>
           </motion.div>
 
