@@ -59,7 +59,10 @@ export async function createMatchAction(input: {
 
   if (error) {
     console.error("[matches:createMatchAction] Supabase error:", error);
-    return { ok: false, error: error.message };
+    return {
+      ok: false,
+      error: "No se pudo guardar el partido. Verifica los datos e inténtalo de nuevo.",
+    };
   }
 
   revalidateClubRoutes();
@@ -103,7 +106,10 @@ export async function finishMatchAction(input: {
 
   if (error) {
     console.error("[matches:finishMatchAction] Supabase error:", error);
-    return { ok: false, error: error.message };
+    return {
+      ok: false,
+      error: "No se pudo actualizar el estado del partido.",
+    };
   }
 
   revalidateClubRoutes();
@@ -149,7 +155,7 @@ export async function updateFinishedMatchScoreAction(input: {
       "[matches:updateFinishedMatchScoreAction] Supabase error:",
       error,
     );
-    return { ok: false, error: error.message };
+    return { ok: false, error: "No se pudo actualizar el marcador del partido." };
   }
 
   revalidateClubRoutes();
@@ -175,7 +181,7 @@ export async function deleteMatchAction(
   const { error } = await client.from("matches").delete().eq("id", matchId);
   if (error) {
     console.error("[matches:deleteMatchAction] Supabase error:", error);
-    return { ok: false, error: error.message };
+    return { ok: false, error: "No se pudo eliminar el partido." };
   }
 
   revalidateClubRoutes();

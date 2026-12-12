@@ -70,7 +70,10 @@ export async function updateClubRecordAction(input: {
 
   if (error) {
     console.error("[standings:updateClubRecordAction] Supabase error:", error);
-    return { ok: false, error: error.message };
+    return {
+      ok: false,
+      error: "No se pudo actualizar el récord del club. Inténtalo de nuevo.",
+    };
   }
 
   revalidateClubRoutes();
@@ -117,7 +120,10 @@ export async function updateStandingRowAction(input: {
 
   if (error) {
     console.error("[standings:updateStandingRowAction] Supabase error:", error);
-    return { ok: false, error: error.message };
+    return {
+      ok: false,
+      error: "No se pudo actualizar la fila en la tabla. Verifica los datos.",
+    };
   }
 
   revalidateClubRoutes();
@@ -184,7 +190,10 @@ export async function createStandingTeamAction(
       "[standings:createStandingTeamAction] Supabase error:",
       error,
     );
-    return { ok: false, error: error.message };
+    return {
+      ok: false,
+      error: "No se pudo registrar el equipo. Verifica los datos e inténtalo de nuevo.",
+    };
   }
 
   revalidateClubRoutes();
@@ -237,7 +246,7 @@ export async function uploadStandingLogoAction(
       "[standings:uploadStandingLogoAction] Supabase update error:",
       error,
     );
-    return { ok: false, error: error.message };
+    return { ok: false, error: "No se pudo actualizar el escudo del equipo." };
   }
 
   await deleteClubMediaByUrl(client, existingTeam?.logo_url);
@@ -269,7 +278,7 @@ export async function deleteStandingTeamAction(
       "[standings:deleteStandingTeamAction] Supabase select error:",
       selectError,
     );
-    return { ok: false, error: selectError.message };
+    return { ok: false, error: "No se pudo consultar el equipo seleccionado." };
   }
 
   if (team?.is_our_team) {
@@ -285,7 +294,7 @@ export async function deleteStandingTeamAction(
       "[standings:deleteStandingTeamAction] Supabase delete error:",
       error,
     );
-    return { ok: false, error: error.message };
+    return { ok: false, error: "No se pudo eliminar el equipo de la tabla." };
   }
 
   await deleteClubMediaByUrl(client, team?.logo_url);

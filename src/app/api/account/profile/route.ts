@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
+import { validateSupabaseStoragePublicUrl } from "@/lib/security/storage-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminEmail } from "@/lib/supabase/is-admin";
 import { createClient } from "@/lib/supabase/server";
@@ -15,15 +16,21 @@ const updateProfileSchema = z
       .string()
       .trim()
       .min(2, "El nombre de usuario debe tener al menos 2 caracteres.")
-      .max(50, "El nombre de usuario no puede superar los 50 caracteres.")
+      .max(40, "El nombre de usuario no puede superar los 40 caracteres.")
+      .regex(
+        /^[^\x00-\x1F\x7F]+$/,
+        "El nombre de usuario contiene caracteres no permitidos.",
+      )
       .optional(),
-    banner_url: z.string().url("URL de banner inválida.").nullable().optional(),
+    avatar_url: z.string().trim().max(2048).nullable().optional(),
+    banner_url: z.string().trim().max(2048).nullable().optional(),
     banner_type: z.enum(["image", "gif", "video"]).nullable().optional(),
     remove_banner: z.boolean().optional(),
   })
   .refine(
     (val) =>
       val.username !== undefined ||
+      val.avatar_url !== undefined ||
       val.banner_url !== undefined ||
       val.remove_banner === true,
     { message: "No se enviaron cambios válidos para actualizar." },
@@ -83,7 +90,8 @@ export async function GET() {
       subscription: subRes.data ?? null,
       isAdmin: isAdminEmail(user.email),
     });
-  } catch {
+  } catch (err) {
+    console.error("[account:profile:GET] unexpected error:", err);
     return NextResponse.json({
       user: null,
       profile: null,
@@ -140,6 +148,7 @@ export async function PATCH(request: Request) {
     const updateFields: {
       updated_at: string;
       username?: string;
+      avatar_url?: string | null;
       banner_url?: string | null;
       banner_type?: "image" | "gif" | "video" | null;
     } = {
@@ -150,6 +159,28 @@ export async function PATCH(request: Request) {
       updateFields.username = parsed.data.username;
     }
 
+    if (parsed.data.avatar_url !== undefined) {
+      if (parsed.data.avatar_url === null) {
+        updateFields.avatar_url = null;
+      } else {
+        const avatarCheck = validateSupabaseStoragePublicUrl({
+          rawUrl: parsed.data.avatar_url,
+          bucket: "avatars",
+          userId: user.id,
+        });
+        if (!avatarCheck.valid) {
+          return NextResponse.json(
+            {
+              error:
+                "La URL del avatar no pertenece al almacenamiento oficial del usuario.",
+            },
+            { status: 400 },
+          );
+        }
+        updateFields.avatar_url = avatarCheck.url;
+      }
+    }
+
     const isBannerMutation =
       parsed.data.remove_banner === true ||
       parsed.data.banner_url !== undefined;
@@ -158,23 +189,27 @@ export async function PATCH(request: Request) {
       updateFields.banner_url = null;
       updateFields.banner_type = null;
     } else if (parsed.data.banner_url !== undefined) {
-      if (parsed.data.banner_url !== null) {
-        const expectedPrefix = `/storage/v1/object/public/${PROFILE_BANNERS_BUCKET}/${user.id}/`;
-        if (!parsed.data.banner_url.includes(expectedPrefix)) {
+      if (parsed.data.banner_url === null) {
+        updateFields.banner_url = null;
+        updateFields.banner_type = null;
+      } else {
+        const bannerCheck = validateSupabaseStoragePublicUrl({
+          rawUrl: parsed.data.banner_url,
+          bucket: "profile-banners",
+          userId: user.id,
+        });
+        if (!bannerCheck.valid) {
           return NextResponse.json(
             {
               error:
-                "La ruta del banner no corresponde al usuario autenticado.",
+                "La URL del banner no pertenece al almacenamiento oficial del usuario.",
             },
             { status: 400 },
           );
         }
+        updateFields.banner_url = bannerCheck.url;
+        updateFields.banner_type = parsed.data.banner_type ?? "image";
       }
-      updateFields.banner_url = parsed.data.banner_url;
-      updateFields.banner_type =
-        parsed.data.banner_url === null
-          ? null
-          : (parsed.data.banner_type ?? "image");
     }
 
     // Step 1: Try safe UPDATE first so we never send null username into an INSERT/UPSERT candidate row.
@@ -188,7 +223,10 @@ export async function PATCH(request: Request) {
     if (updateError) {
       console.error("[account:profile] update error:", updateError);
       return NextResponse.json(
-        { error: updateError.message },
+        {
+          error:
+            "No se pudo actualizar tu perfil. Verifica los datos e inténtalo de nuevo.",
+        },
         { status: 500 },
       );
     }
@@ -211,7 +249,8 @@ export async function PATCH(request: Request) {
         .insert({
           id: user.id,
           email: user.email ?? "",
-          username: fallbackUsername,
+          username: fallbackUsername.slice(0, 40),
+          avatar_url: updateFields.avatar_url ?? null,
           banner_url: updateFields.banner_url ?? null,
           banner_type: updateFields.banner_type ?? null,
           updated_at: nowIso,
@@ -222,7 +261,10 @@ export async function PATCH(request: Request) {
       if (insertError) {
         console.error("[account:profile] insert error:", insertError);
         return NextResponse.json(
-          { error: insertError.message },
+          {
+            error:
+              "No se pudo crear tu registro de perfil. Inténtalo de nuevo.",
+          },
           { status: 500 },
         );
       }
@@ -260,10 +302,7 @@ export async function PATCH(request: Request) {
     console.error("[account:profile] unexpected error:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Error al procesar la actualización de perfil.",
+        error: "Error interno al actualizar el perfil.",
       },
       { status: 500 },
     );

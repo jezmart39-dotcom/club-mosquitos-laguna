@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     if (uploadError) {
       console.error("[account:avatar] storage upload error:", uploadError);
       return NextResponse.json(
-        { error: uploadError.message },
+        { error: "No se pudo subir la imagen de perfil. Inténtalo de nuevo." },
         { status: 500 },
       );
     }
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     if (selectError) {
       console.error("[account:avatar] profile select error:", selectError);
       return NextResponse.json(
-        { error: selectError.message },
+        { error: "No se pudo consultar tu perfil. Inténtalo de nuevo." },
         { status: 500 },
       );
     }
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
         profileResult.error,
       );
       return NextResponse.json(
-        { error: profileResult.error.message },
+        { error: "No se pudo guardar tu foto de perfil. Inténtalo de nuevo." },
         { status: 500 },
       );
     }
@@ -140,8 +140,7 @@ export async function POST(request: Request) {
     console.error("[account:avatar] unexpected error:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : "Error al subir el avatar.",
+        error: "Error al subir el avatar.",
       },
       { status: 500 },
     );

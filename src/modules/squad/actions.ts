@@ -93,7 +93,7 @@ export async function createPlayerAction(
 
   if (maxError) {
     console.error("[squad:createPlayerAction] sort_order error:", maxError);
-    return { ok: false, error: maxError.message };
+    return { ok: false, error: "No se pudo consultar el orden de la plantilla." };
   }
 
   const nextOrder = (maxRow?.sort_order ?? 0) + 1;
@@ -114,7 +114,10 @@ export async function createPlayerAction(
 
   if (error) {
     console.error("[squad:createPlayerAction] Supabase insert error:", error);
-    return { ok: false, error: error.message };
+    return {
+      ok: false,
+      error: "No se pudo registrar el jugador. Verifica los datos e inténtalo de nuevo.",
+    };
   }
 
   revalidateClubRoutes();
@@ -177,7 +180,10 @@ export async function updatePlayerAction(input: {
 
   if (error) {
     console.error("[squad:updatePlayerAction] Supabase update error:", error);
-    return { ok: false, error: error.message };
+    return {
+      ok: false,
+      error: "No se pudo actualizar los datos del jugador.",
+    };
   }
 
   revalidateClubRoutes();
@@ -203,7 +209,7 @@ export async function deletePlayerAction(id: string): Promise<ActionResult> {
   const { error } = await client.from("players").delete().eq("id", id);
   if (error) {
     console.error("[squad:deletePlayerAction] Supabase delete error:", error);
-    return { ok: false, error: error.message };
+    return { ok: false, error: "No se pudo eliminar el jugador." };
   }
 
   await deleteClubMediaByUrl(client, existing?.jersey_image_url);
@@ -250,7 +256,10 @@ export async function uploadGalleryPhotoAction(
       "[squad:uploadGalleryPhotoAction] Supabase insert error:",
       error,
     );
-    return { ok: false, error: error.message };
+    return {
+      ok: false,
+      error: "No se pudo guardar la fotografía en la galería.",
+    };
   }
 
   revalidateClubRoutes();
@@ -281,7 +290,7 @@ export async function deleteGalleryPhotoAction(
       "[squad:deleteGalleryPhotoAction] Supabase delete error:",
       error,
     );
-    return { ok: false, error: error.message };
+    return { ok: false, error: "No se pudo eliminar la fotografía." };
   }
 
   await deleteClubMediaByUrl(client, photo?.image_url);

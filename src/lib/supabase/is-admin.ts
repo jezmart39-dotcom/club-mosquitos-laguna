@@ -13,8 +13,25 @@ export function isAdminEmail(email?: string | null): boolean {
 }
 
 /**
+ * Checks whether a Supabase user object satisfies ADMIN_EMAIL and (in production) email confirmation.
+ */
+export function isAuthorizedAdminUser(
+  user: { email?: string | null; email_confirmed_at?: string | null } | null,
+): boolean {
+  if (!user || !isAdminEmail(user.email)) {
+    return false;
+  }
+
+  if (process.env.NODE_ENV === "production" && !user.email_confirmed_at) {
+    return false;
+  }
+
+  return true;
+}
+
+/**
  * Server-side helper that validates whether the currently authenticated user
- * matches process.env.ADMIN_EMAIL (case-insensitive).
+ * matches process.env.ADMIN_EMAIL (case-insensitive) and has a confirmed email in production.
  */
 export async function isAdmin(): Promise<boolean> {
   const supabase = await createClient();
@@ -27,5 +44,5 @@ export async function isAdmin(): Promise<boolean> {
     return false;
   }
 
-  return isAdminEmail(user.email);
+  return isAuthorizedAdminUser(user);
 }

@@ -158,7 +158,11 @@ export function AccountModal() {
           },
         });
         if (error) {
-          setStatusMessage({ type: "error", text: error.message });
+          console.error("[account:signUp] Auth error:", error);
+          setStatusMessage({
+            type: "error",
+            text: "No se pudo crear la cuenta. Verifica tu correo e inténtalo de nuevo.",
+          });
           return;
         }
         if (data.session) {
@@ -281,9 +285,10 @@ export function AccountModal() {
         });
 
       if (uploadError) {
+        console.error("[account:bannerUpload] Storage error:", uploadError);
         setStatusMessage({
           type: "error",
-          text: uploadError.message || "No se pudo subir el banner al almacenamiento.",
+          text: "No se pudo subir el banner al almacenamiento. Inténtalo de nuevo.",
         });
         return;
       }

@@ -18,7 +18,6 @@ const ALLOWED_LOGO_TYPES = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
-  "image/svg+xml",
 ]);
 
 interface AdminStandingsModuleProps {
@@ -57,7 +56,7 @@ export function AdminStandingsModule({
 
   const validateLogoFile = (file: File): string | null => {
     if (!ALLOWED_LOGO_TYPES.has(file.type)) {
-      return "Formato no permitido. Usa JPG, PNG, WebP o SVG.";
+      return "Formato no permitido. Usa únicamente JPG, PNG o WebP.";
     }
     if (file.size > MAX_LOGO_BYTES) {
       return "El escudo supera el límite máximo permitido de 8 MB.";
@@ -362,7 +361,7 @@ export function AdminStandingsModule({
                             rowLogoInputRefs.current[row.id] = el;
                           }}
                           type="file"
-                          accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                          accept="image/jpeg,image/png,image/webp"
                           onChange={(e) => handleRowLogoUpload(row.id, e)}
                           className="sr-only"
                         />
@@ -529,7 +528,7 @@ export function AdminStandingsModule({
               <input
                 ref={newLogoInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                accept="image/jpeg,image/png,image/webp"
                 className="mt-1.5 block w-full text-xs text-[#A3B8AC] file:mr-3 file:rounded-full file:border-0 file:bg-[#00A84F]/20 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#4ADE80]"
               />
             </div>

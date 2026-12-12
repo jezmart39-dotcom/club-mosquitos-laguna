@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
-import { isAdminEmail } from "./is-admin";
+import { isAuthorizedAdminUser } from "./is-admin";
 
 function isAdminPath(pathname: string): boolean {
   return pathname === "/admin" || pathname.startsWith("/admin/");
@@ -43,7 +43,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (isAdminPath(pathname) && (!user || !isAdminEmail(user.email))) {
+  if (isAdminPath(pathname) && !isAuthorizedAdminUser(user)) {
     const redirectResponse = NextResponse.redirect(new URL("/", request.url));
     supabaseResponse.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie);

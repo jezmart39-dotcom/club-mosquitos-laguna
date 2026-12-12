@@ -39,7 +39,10 @@ export async function toggleRewardDeliveredAction(input: {
       "[subscriptions:toggleRewardDeliveredAction] Supabase error:",
       error,
     );
-    return { ok: false, error: error.message };
+    return {
+      ok: false,
+      error: "No se pudo actualizar el estado de entrega del premio.",
+    };
   }
 
   revalidateClubRoutes();

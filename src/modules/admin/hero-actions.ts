@@ -43,7 +43,11 @@ export async function updateHeroBadgeTextAction(input: {
   );
 
   if (upsertError) {
-    return { ok: false, error: upsertError.message };
+    console.error("[hero:updateHeroBadgeTextAction] Supabase error:", upsertError);
+    return {
+      ok: false,
+      error: "No se pudo guardar el texto del cintillo. Inténtalo de nuevo.",
+    };
   }
 
   revalidateClubRoutes();
@@ -92,8 +96,12 @@ export async function uploadHeroBannerAction(
     );
 
   if (upsertError) {
+    console.error("[hero:uploadHeroBannerAction] Supabase error:", upsertError);
     await deleteClubMediaByUrl(client, uploadResult.url);
-    return { ok: false, error: upsertError.message };
+    return {
+      ok: false,
+      error: "No se pudo guardar el banner del Hero. Inténtalo de nuevo.",
+    };
   }
 
   if (previousUrl && previousUrl !== uploadResult.url) {
@@ -136,7 +144,11 @@ export async function resetHeroBannerAction(): Promise<
     );
 
   if (upsertError) {
-    return { ok: false, error: upsertError.message };
+    console.error("[hero:resetHeroBannerAction] Supabase error:", upsertError);
+    return {
+      ok: false,
+      error: "No se pudo restablecer el fondo del Hero.",
+    };
   }
 
   if (previousUrl) {

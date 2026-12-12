@@ -16,11 +16,6 @@ const BASE_IMAGE_TYPES: Record<string, string> = {
   "image/webp": "webp",
 };
 
-const LOGO_IMAGE_TYPES: Record<string, string> = {
-  ...BASE_IMAGE_TYPES,
-  "image/svg+xml": "svg",
-};
-
 export const MAX_CLUB_MEDIA_BYTES = 8 * 1024 * 1024;
 
 export async function getAuthorizedAdminClient() {
@@ -42,14 +37,10 @@ export async function uploadClubMedia(
   file: File,
   folder: "jerseys" | "gallery" | "team-logos" | "hero",
 ): Promise<{ url: string } | { error: string }> {
-  const allowedMap = folder === "team-logos" ? LOGO_IMAGE_TYPES : BASE_IMAGE_TYPES;
-  const extension = allowedMap[file.type];
+  const extension = BASE_IMAGE_TYPES[file.type];
   if (!extension) {
     return {
-      error:
-        folder === "team-logos"
-          ? "Formato no permitido. Usa JPG, PNG, WebP o SVG."
-          : "Formato no permitido. Usa únicamente JPG, PNG o WebP.",
+      error: "Formato no permitido. Usa únicamente JPG, PNG o WebP.",
     };
   }
 
@@ -69,7 +60,9 @@ export async function uploadClubMedia(
 
   if (uploadError) {
     console.error(`[storage:${CLUB_MEDIA_BUCKET}] upload error:`, uploadError);
-    return { error: uploadError.message };
+    return {
+      error: "No se pudo subir la imagen al almacenamiento. Inténtalo de nuevo.",
+    };
   }
 
   const {
