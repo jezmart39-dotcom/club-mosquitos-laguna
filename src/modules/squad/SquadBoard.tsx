@@ -34,6 +34,23 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
   const [lightboxPhoto, setLightboxPhoto] = useState<GalleryPhoto | null>(null);
 
   useEffect(() => {
+    if (!hoveredPlayerId) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-player-card]")
+      ) {
+        return;
+      }
+      setHoveredPlayerId(null);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [hoveredPlayerId]);
+
+  useEffect(() => {
     if (!lightboxPhoto) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -86,7 +103,7 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
       </motion.div>
 
       {/* Players grid */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
         {players.map((player, index) => {
           const isHovered = hoveredPlayerId === player.id;
           const displayName = toTitleCase(player.name);
@@ -94,6 +111,7 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
           return (
             <motion.div
               key={player.id}
+              data-player-card
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
@@ -106,6 +124,16 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
               onMouseLeave={() =>
                 setHoveredPlayerId((prev) => (prev === player.id ? null : prev))
               }
+              onClick={() => {
+                if (
+                  typeof window !== "undefined" &&
+                  window.matchMedia("(pointer: coarse)").matches
+                ) {
+                  setHoveredPlayerId((prev) =>
+                    prev === player.id ? null : player.id,
+                  );
+                }
+              }}
               onFocus={() => setHoveredPlayerId(player.id)}
               onBlur={() =>
                 setHoveredPlayerId((prev) => (prev === player.id ? null : prev))
@@ -120,9 +148,9 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
             >
               <SpotlightCard
                 variant="emerald"
-                className="flex h-full flex-col items-center p-5 text-center"
+                className="flex h-full flex-col items-center p-4 text-center sm:p-5"
               >
-                {/* Floating hover pop-up */}
+                {/* Floating hover / tap pop-up */}
               <AnimatePresence>
                 {isHovered && (
                   <motion.div
@@ -130,7 +158,12 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.94 }}
                     transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="pointer-events-none absolute -top-3 left-1/2 z-20 w-48 -translate-x-1/2 -translate-y-full rounded-xl border border-[#4ADE80]/60 bg-[#07130C]/95 px-3.5 py-2.5 text-center shadow-[0_14px_36px_rgba(0,0,0,0.75),0_0_24px_rgba(74,222,128,0.28)] backdrop-blur-md"
+                    className={cn(
+                      "pointer-events-none absolute -top-3 z-20 w-44 -translate-y-full rounded-xl border border-[#4ADE80]/60 bg-[#07130C]/95 px-3 py-2.5 text-center shadow-[0_14px_36px_rgba(0,0,0,0.75),0_0_24px_rgba(74,222,128,0.28)] backdrop-blur-md sm:left-1/2 sm:w-48 sm:-translate-x-1/2 sm:px-3.5",
+                      index % 2 === 0
+                        ? "left-0 sm:right-auto"
+                        : "right-0 sm:right-auto",
+                    )}
                   >
                     <p className="font-old-english text-lg leading-tight text-white">
                       {displayName}
@@ -184,7 +217,7 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
         transition={{ duration: 0.5, ease: "easeOut" }}
         className="mt-16"
       >
-        <div className="mb-6 flex items-center justify-between gap-4">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
           <h3 className="font-old-english text-3xl leading-tight text-white drop-shadow-[0_0_20px_rgba(0,168,79,0.28)] sm:text-4xl md:text-5xl">
             Galería del Equipo
           </h3>
@@ -193,7 +226,7 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-12">
           {galleryPhotos.length > 0
             ? galleryPhotos.map((photo, idx) => (
                 <button
@@ -256,7 +289,7 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
             role="dialog"
             aria-modal="true"
             aria-label="Vista ampliada de fotografía"
-            className="fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-8"
+            className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-8"
           >
             <motion.div
               initial={{ opacity: 0 }}
@@ -274,7 +307,7 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
               exit={{ opacity: 0, scale: 0.94 }}
               transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
               onClick={(event) => event.stopPropagation()}
-              className="relative z-10 max-h-[88dvh] max-w-5xl overflow-hidden rounded-2xl border border-[#1E5631]/65 bg-[#07130C] shadow-[0_32px_90px_rgba(0,0,0,0.85),0_0_48px_rgba(0,168,79,0.2)]"
+              className="relative z-10 max-h-[85dvh] max-w-[95vw] overflow-hidden rounded-2xl border border-[#1E5631]/65 bg-[#07130C] shadow-[0_32px_90px_rgba(0,0,0,0.85),0_0_48px_rgba(0,168,79,0.2)] sm:max-h-[88dvh] sm:max-w-5xl"
             >
               <button
                 type="button"
@@ -292,7 +325,7 @@ export function SquadBoard({ players, galleryPhotos }: SquadBoardProps) {
                   lightboxPhoto.caption ??
                   "Fotografía oficial Club Mosquitos Laguna"
                 }
-                className="max-h-[82dvh] w-auto max-w-full object-contain"
+                className="max-h-[75dvh] w-auto max-w-full object-contain sm:max-h-[82dvh]"
               />
 
               {lightboxPhoto.caption && (

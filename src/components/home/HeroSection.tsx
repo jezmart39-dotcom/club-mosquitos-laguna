@@ -131,10 +131,10 @@ export function HeroSection({
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: "easeOut" }}
-            className="inline-flex items-center gap-2 rounded-full border border-[#1E5631]/60 bg-[#0A1811]/85 px-3.5 py-1.5 backdrop-blur-sm"
+            className="inline-flex max-w-full items-center gap-2 rounded-2xl border border-[#1E5631]/60 bg-[#0A1811]/85 px-3 py-1.5 backdrop-blur-sm sm:rounded-full sm:px-3.5"
           >
-            <span className="h-2 w-2 animate-pulse rounded-full bg-[#4ADE80] shadow-[0_0_10px_#4ADE80]" />
-            <span className="text-[11px] font-bold tracking-[0.14em] text-[#4ADE80] uppercase">
+            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#4ADE80] shadow-[0_0_10px_#4ADE80]" />
+            <span className="text-[10px] leading-snug font-bold tracking-[0.11em] text-[#4ADE80] uppercase sm:text-[11px] sm:tracking-[0.14em]">
               {badgeText}
             </span>
           </motion.div>
@@ -147,11 +147,11 @@ export function HeroSection({
               delay: 0.1,
               ease: [0.22, 1, 0.36, 1],
             }}
-            className="font-old-english mt-5 text-5xl leading-[1.06] text-white drop-shadow-[0_0_26px_rgba(74,222,128,0.38)] sm:text-6xl lg:text-[4.5rem]"
+            className="font-old-english mt-5 text-4xl leading-[1.08] text-white drop-shadow-[0_0_26px_rgba(74,222,128,0.38)] sm:text-5xl md:text-6xl lg:text-[4.5rem]"
           >
             <span className="block">Por Ti Todo</span>
             <span className="block">Sin Ti Nada</span>
-            <span className="mt-1.5 block text-3xl text-white/95 sm:text-4xl lg:text-[2.65rem]">
+            <span className="mt-1.5 block text-2xl text-white/95 sm:text-3xl md:text-4xl lg:text-[2.65rem]">
               Club Mosquitos Laguna
             </span>
           </motion.h1>
@@ -160,7 +160,7 @@ export function HeroSection({
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.22, ease: "easeOut" }}
-            className="mt-7 flex flex-wrap items-center gap-3.5"
+            className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5"
           >
             <motion.a
               href="#boletos"
@@ -170,7 +170,7 @@ export function HeroSection({
                 event.preventDefault();
                 scrollTo("#boletos");
               }}
-              className="inline-flex items-center gap-2 rounded-full bg-[#00A84F] px-6 py-3 text-sm font-bold text-white shadow-[0_0_24px_rgba(0,168,79,0.45)] transition-colors hover:bg-[#16A34A]"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#00A84F] px-6 py-3 text-sm font-bold text-white shadow-[0_0_24px_rgba(0,168,79,0.45)] transition-colors hover:bg-[#16A34A] sm:w-auto"
             >
               <span>Comprar Boletos</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -184,7 +184,7 @@ export function HeroSection({
                 event.preventDefault();
                 scrollTo("#partidos");
               }}
-              className="inline-flex items-center rounded-full border border-[#1E5631]/70 bg-[#0C1D14]/85 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:border-[#4ADE80]/60 hover:bg-[#0F2218]"
+              className="inline-flex w-full items-center justify-center rounded-full border border-[#1E5631]/70 bg-[#0C1D14]/85 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:border-[#4ADE80]/60 hover:bg-[#0F2218] sm:w-auto"
             >
               Ver Próximo Partido
             </motion.a>

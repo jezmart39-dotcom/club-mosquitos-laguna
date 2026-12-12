@@ -259,7 +259,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
               whileHover={{ y: -3 }}
               onClick={() => setSelectedMatchId(match.id)}
               className={cn(
-                "glass-card flex min-w-[270px] flex-1 cursor-pointer snap-start flex-col justify-between rounded-2xl p-5 transition sm:min-w-[290px]",
+                "glass-card flex min-w-[260px] flex-1 cursor-pointer snap-start flex-col justify-between rounded-2xl p-5 transition sm:min-w-[290px]",
                 isSelected
                   ? "border-[#4ADE80]/70 bg-[#0F2418]/90 shadow-[0_14px_36px_rgba(0,168,79,0.2)]"
                   : "border-[#1E5631]/40 hover:border-[#4ADE80]/40",
@@ -350,7 +350,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
           </p>
         </div>
 
-        <div className="flex flex-col items-end">
+        <div className="flex w-full flex-col items-center lg:items-end">
           {selectedMatch && (
             <OfficialDigitalTicket
               opponent={selectedMatch.opponent}

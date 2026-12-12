@@ -146,28 +146,28 @@ export function StandingsBoard({ standings, ourClub }: StandingsBoardProps) {
             aria-labelledby={tableHeadingId}
             className="custom-scrollbar overflow-x-auto"
           >
-            <table className="w-full min-w-[460px] border-collapse text-left">
+            <table className="w-full min-w-[340px] border-collapse text-left sm:min-w-[460px]">
               <caption id={tableCaptionId} className="sr-only">
                 Clasificación general de la liga con posición, equipo, goles
                 anotados y puntos.
               </caption>
               <thead>
-                <tr className="border-b border-[#1E5631]/40 bg-[#07130C]/75 text-[11px] font-bold tracking-[0.12em] text-[#A3B8AC] uppercase">
-                  <th scope="col" className="px-5 py-4">
+                <tr className="border-b border-[#1E5631]/40 bg-[#07130C]/75 text-[10px] font-bold tracking-[0.1em] text-[#A3B8AC] uppercase sm:text-[11px] sm:tracking-[0.12em]">
+                  <th scope="col" className="px-3 py-3 sm:px-5 sm:py-4">
                     POSICIÓN
                   </th>
-                  <th scope="col" className="px-4 py-4">
+                  <th scope="col" className="px-3 py-3 sm:px-4 sm:py-4">
                     EQUIPO
                   </th>
-                  <th scope="col" className="px-4 py-4 text-right">
+                  <th scope="col" className="px-3 py-3 text-right sm:px-4 sm:py-4">
                     GOLES ANOTADOS (GF)
                   </th>
-                  <th scope="col" className="px-5 py-4 text-right">
+                  <th scope="col" className="px-3 py-3 text-right sm:px-5 sm:py-4">
                     PUNTOS (PTS)
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E5631]/25 text-sm">
+              <tbody className="divide-y divide-[#1E5631]/25 text-xs sm:text-sm">
                 {standings.map((team) => {
                   const highlight = team.is_our_team;
                   return (
@@ -182,7 +182,7 @@ export function StandingsBoard({ standings, ourClub }: StandingsBoardProps) {
                     >
                       <td
                         className={cn(
-                          "px-5 py-3.5 font-bold tabular-nums",
+                          "px-3 py-3 font-bold tabular-nums sm:px-5 sm:py-3.5",
                           highlight ? "text-[#4ADE80]" : "text-[#A3B8AC]",
                         )}
                       >
@@ -191,7 +191,7 @@ export function StandingsBoard({ standings, ourClub }: StandingsBoardProps) {
                       <th
                         scope="row"
                         className={cn(
-                          "px-4 py-3.5 font-bold",
+                          "px-3 py-3 font-bold sm:px-4 sm:py-3.5",
                           highlight ? "text-white" : "text-white/90",
                         )}
                       >

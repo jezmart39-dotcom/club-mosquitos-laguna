@@ -44,7 +44,7 @@ export function Modal({
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6"
+          className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6"
         >
           <motion.div
             initial={{ opacity: 0 }}
@@ -62,7 +62,7 @@ export function Modal({
             exit={{ opacity: 0, y: 14, scale: 0.97 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "glass-card custom-scrollbar relative z-10 max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-2xl border border-[#1E5631]/55 p-6 shadow-[0_28px_80px_rgba(0,0,0,0.8),0_0_50px_rgba(0,168,79,0.16)] sm:p-7",
+              "glass-card custom-scrollbar relative z-10 max-h-[90dvh] w-[calc(100%-0.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[#1E5631]/55 p-5 shadow-[0_28px_80px_rgba(0,0,0,0.8),0_0_50px_rgba(0,168,79,0.16)] sm:w-full sm:p-7",
               maxWidthClass,
             )}
           >

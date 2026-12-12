@@ -22,7 +22,7 @@ function SectionSkeleton({ heightClass }: { heightClass: string }) {
 
 export default function HomePage() {
   return (
-    <div className="relative flex min-h-screen flex-col">
+    <div className="relative flex min-h-screen flex-col overflow-x-clip">
       {/* Single continuous fixed ambient canvas behind everything (zero tiling or section seams) */}
       <div
         aria-hidden="true"

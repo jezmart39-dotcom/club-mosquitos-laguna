@@ -120,7 +120,7 @@ export function AdminShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#040B07] text-white">
+    <div className="min-h-screen overflow-x-clip bg-[#040B07] text-white">
       {/* Desktop Fixed Sidebar */}
       <aside className="hidden border-r border-[#1E5631]/35 lg:fixed lg:inset-y-0 lg:left-0 lg:block lg:w-64">
         {sidebarContent}

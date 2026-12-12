@@ -117,8 +117,8 @@ function getOutcomeBadgeClasses(outcome: MatchOutcome): string {
 
 function AnimatedDigit({ value, label }: { value: string; label: string }) {
   return (
-    <div className="relative flex flex-col items-center justify-center rounded-xl border border-[#1E5631]/45 bg-[#07130C]/90 px-3 py-3.5 shadow-inner sm:px-4 sm:py-4">
-      <div className="relative flex h-9 w-full items-center justify-center overflow-hidden sm:h-11">
+    <div className="relative flex flex-col items-center justify-center rounded-xl border border-[#1E5631]/45 bg-[#07130C]/90 px-1.5 py-2.5 shadow-inner sm:px-4 sm:py-4">
+      <div className="relative flex h-8 w-full items-center justify-center overflow-hidden sm:h-11">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-1 top-1/2 z-10 h-px bg-[#040B07]/70"
@@ -130,13 +130,13 @@ function AnimatedDigit({ value, label }: { value: string; label: string }) {
             animate={{ y: "0%", opacity: 1 }}
             exit={{ y: "-65%", opacity: 0 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="block text-2xl font-extrabold tracking-tight text-white tabular-nums sm:text-4xl"
+            className="block text-xl font-extrabold tracking-tight text-white tabular-nums sm:text-4xl"
           >
             {value}
           </motion.span>
         </AnimatePresence>
       </div>
-      <span className="mt-1 text-[10px] font-semibold tracking-[0.16em] text-[#A3B8AC] uppercase">
+      <span className="mt-1 text-[9px] font-semibold tracking-[0.12em] text-[#A3B8AC] uppercase sm:text-[10px] sm:tracking-[0.16em]">
         {label}
       </span>
     </div>
@@ -377,42 +377,42 @@ export function MatchesBoard({
                       </span>
                     </div>
 
-                    <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-4 text-center">
-                      <div className="flex flex-col items-center gap-2.5">
+                    <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center sm:gap-4">
+                      <div className="flex flex-col items-center gap-2 sm:gap-2.5">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src="/images/escudo-mosquitos.png"
                           alt="Club Mosquitos Laguna"
-                          className="h-20 w-20 object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
+                          className="h-14 w-14 object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.45)] sm:h-20 sm:w-20"
                         />
                         <div>
-                          <p className="text-sm font-bold text-white sm:text-base">
+                          <p className="text-xs font-bold text-white sm:text-base">
                             {homeTeamName}
                           </p>
-                          <span className="text-[11px] font-bold tracking-[0.16em] text-[#4ADE80] uppercase">
+                          <span className="text-[10px] font-bold tracking-[0.14em] text-[#4ADE80] uppercase sm:text-[11px] sm:tracking-[0.16em]">
                             LOCAL
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex flex-col items-center gap-1 px-2">
-                        <span className="text-2xl font-black tracking-widest text-white sm:text-3xl">
+                      <div className="flex flex-col items-center gap-1 px-1 sm:px-2">
+                        <span className="text-xl font-black tracking-widest text-white sm:text-3xl">
                           VS
                         </span>
-                        <span className="max-w-[160px] text-[11px] leading-tight text-[#A3B8AC]">
+                        <span className="max-w-[110px] text-[10px] leading-tight text-[#A3B8AC] sm:max-w-[160px] sm:text-[11px]">
                           Estadio Territorio Santos Mosquitos
                         </span>
                       </div>
 
-                      <div className="flex flex-col items-center gap-2.5">
-                        <div className="flex h-20 w-20 items-center justify-center rounded-full border border-[#1E5631]/60 bg-[#07130C] text-xl font-extrabold text-[#A3B8AC]">
+                      <div className="flex flex-col items-center gap-2 sm:gap-2.5">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#1E5631]/60 bg-[#07130C] text-base font-extrabold text-[#A3B8AC] sm:h-20 sm:w-20 sm:text-xl">
                           {awayTeamName.slice(0, 2).toUpperCase()}
                         </div>
                         <div>
-                          <p className="text-sm font-bold text-white sm:text-base">
+                          <p className="text-xs font-bold text-white sm:text-base">
                             {awayTeamName}
                           </p>
-                          <span className="text-[11px] font-bold tracking-[0.16em] text-[#A3B8AC] uppercase">
+                          <span className="text-[10px] font-bold tracking-[0.14em] text-[#A3B8AC] uppercase sm:text-[11px] sm:tracking-[0.16em]">
                             VISITANTE
                           </span>
                         </div>
@@ -421,7 +421,7 @@ export function MatchesBoard({
 
                     <div
                       aria-label="Cuenta regresiva para el próximo partido"
-                      className="mt-8 grid grid-cols-4 gap-2.5 sm:gap-4"
+                      className="mt-7 grid grid-cols-4 gap-2 sm:mt-8 sm:gap-4"
                     >
                       <AnimatedDigit value={countdown.days} label="DÍAS" />
                       <AnimatedDigit value={countdown.hours} label="HORAS" />

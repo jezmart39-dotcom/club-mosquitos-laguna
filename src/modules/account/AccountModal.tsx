@@ -1030,12 +1030,12 @@ export function AccountModal() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="flex flex-wrap items-center justify-between gap-3"
+                    className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center"
                   >
                     <button
                       type="button"
                       onClick={signOut}
-                      className="inline-flex items-center gap-2 rounded-full border border-[#1E5631]/60 bg-[#0C1D14] px-4 py-2.5 text-xs font-bold text-white transition hover:border-[#4ADE80]/50"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#1E5631]/60 bg-[#0C1D14] px-4 py-2.5 text-xs font-bold text-white transition hover:border-[#4ADE80]/50 sm:w-auto"
                     >
                       <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Cerrar sesión</span>
@@ -1044,7 +1044,7 @@ export function AccountModal() {
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(true)}
-                      className="inline-flex items-center gap-2 rounded-full border border-rose-500/45 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-rose-500/45 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20 sm:w-auto"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Eliminar cuenta definitivamente</span>

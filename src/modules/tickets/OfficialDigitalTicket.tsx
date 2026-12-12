@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   motion,
   useMotionTemplate,
@@ -57,9 +57,14 @@ export function OfficialDigitalTicket({
   onDownloadError,
 }: OfficialDigitalTicketProps) {
   const ticketRef = useRef<HTMLDivElement>(null);
+  const isCoarsePointerRef = useRef(false);
   const [downloadingFormat, setDownloadingFormat] = useState<
     "png" | "jpg" | null
   >(null);
+
+  useEffect(() => {
+    isCoarsePointerRef.current = window.matchMedia("(pointer: coarse)").matches;
+  }, []);
 
   const rawX = useMotionValue(0.5);
   const rawY = useMotionValue(0.5);
@@ -80,6 +85,7 @@ export function OfficialDigitalTicket({
   const holographicBackground = useMotionTemplate`radial-gradient(420px circle at ${sheenX}% ${sheenY}%, rgba(255, 255, 255, 0.17), rgba(74, 222, 128, 0.14) 32%, rgba(0, 168, 79, 0.08) 58%, transparent 78%), linear-gradient(115deg, transparent 20%, rgba(74, 222, 128, 0.12) 40%, rgba(255, 255, 255, 0.15) 50%, rgba(167, 243, 208, 0.1) 60%, transparent 80%)`;
 
   const handleMouseMove = (event: MouseEvent<HTMLDivElement>) => {
+    if (isCoarsePointerRef.current) return;
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
     const xRatio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
