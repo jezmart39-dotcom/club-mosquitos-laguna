@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { generateTicketCode } from "@/lib/payments/stripe-fulfillment";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -11,6 +12,14 @@ const claimTicketSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const rateLimited = enforceRateLimit({
+      request,
+      namespace: "tickets-claim",
+      limit: 15,
+      windowMs: 60_000,
+    });
+    if (rateLimited) return rateLimited;
+
     const supabase = await createClient();
     const {
       data: { user },

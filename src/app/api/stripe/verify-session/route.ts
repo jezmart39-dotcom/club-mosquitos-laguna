@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { fulfillCheckoutSession } from "@/lib/payments/stripe-fulfillment";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 const verifySessionSchema = z
   .object({
@@ -13,6 +14,14 @@ const verifySessionSchema = z
 
 export async function POST(request: Request) {
   try {
+    const rateLimited = enforceRateLimit({
+      request,
+      namespace: "stripe-verify-session",
+      limit: 15,
+      windowMs: 60_000,
+    });
+    if (rateLimited) return rateLimited;
+
     const body = await request.json();
     const parsed = verifySessionSchema.safeParse(body);
 

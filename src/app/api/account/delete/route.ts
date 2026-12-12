@@ -1,9 +1,18 @@
 import { NextResponse } from "next/server";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
   try {
+    const rateLimited = enforceRateLimit({
+      request,
+      namespace: "account-delete",
+      limit: 3,
+      windowMs: 15 * 60_000,
+    });
+    if (rateLimited) return rateLimited;
+
     const supabase = await createClient();
     const {
       data: { user },

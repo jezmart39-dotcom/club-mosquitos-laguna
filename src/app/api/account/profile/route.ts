@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminEmail } from "@/lib/supabase/is-admin";
 import { createClient } from "@/lib/supabase/server";
@@ -94,6 +95,14 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   try {
+    const rateLimited = enforceRateLimit({
+      request,
+      namespace: "account-profile-write",
+      limit: 20,
+      windowMs: 60_000,
+    });
+    if (rateLimited) return rateLimited;
+
     const supabase = await createClient();
     const {
       data: { user },

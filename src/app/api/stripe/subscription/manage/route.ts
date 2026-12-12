@@ -5,6 +5,7 @@ import {
   extractPeriodEndIso,
   resolveAppBaseUrl,
 } from "@/lib/payments/stripe-fulfillment";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -15,6 +16,14 @@ const manageSchema = z.object({
 
 async function handleManageSubscription(request: Request) {
   try {
+    const rateLimited = enforceRateLimit({
+      request,
+      namespace: "stripe-subscription-manage",
+      limit: 20,
+      windowMs: 60_000,
+    });
+    if (rateLimited) return rateLimited;
+
     const supabase = await createClient();
     const {
       data: { user },

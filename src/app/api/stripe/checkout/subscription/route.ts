@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { resolveAppBaseUrl } from "@/lib/payments/stripe-fulfillment";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -13,6 +14,14 @@ const checkoutSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const rateLimited = enforceRateLimit({
+      request,
+      namespace: "checkout-subscription",
+      limit: 10,
+      windowMs: 60_000,
+    });
+    if (rateLimited) return rateLimited;
+
     const supabase = await createClient();
     const {
       data: { user },
