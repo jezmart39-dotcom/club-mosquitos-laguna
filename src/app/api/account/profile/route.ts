@@ -5,6 +5,8 @@ import { isAdminEmail } from "@/lib/supabase/is-admin";
 import { createClient } from "@/lib/supabase/server";
 
 const PROFILE_BANNERS_BUCKET = "profile-banners";
+const PROFILE_SELECT_COLUMNS =
+  "id, email, username, avatar_url, banner_url, banner_type, created_at, updated_at";
 
 const updateProfileSchema = z
   .object({
@@ -26,7 +28,9 @@ const updateProfileSchema = z
     { message: "No se enviaron cambios válidos para actualizar." },
   );
 
-function extractBannerObjectPath(publicUrl: string | null | undefined): string | null {
+function extractBannerObjectPath(
+  publicUrl: string | null | undefined,
+): string | null {
   if (!publicUrl) return null;
   const cleanUrl = publicUrl.split("?")[0];
   const marker = `/storage/v1/object/public/${PROFILE_BANNERS_BUCKET}/`;
@@ -54,7 +58,11 @@ export async function GET() {
     }
 
     const [profileRes, subRes] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase
+        .from("profiles")
+        .select(PROFILE_SELECT_COLUMNS)
+        .eq("id", user.id)
+        .maybeSingle(),
       supabase
         .from("subscriptions")
         .select("*")
@@ -114,64 +122,103 @@ export async function PATCH(request: Request) {
 
     const { data: existingProfile } = await adminClient
       .from("profiles")
-      .select("banner_url")
+      .select("username, banner_url")
       .eq("id", user.id)
       .maybeSingle();
 
     const previousBannerUrl = existingProfile?.banner_url ?? null;
 
-    const payload: {
-      id: string;
-      email: string;
+    const updateFields: {
       updated_at: string;
       username?: string;
       banner_url?: string | null;
       banner_type?: "image" | "gif" | "video" | null;
     } = {
-      id: user.id,
-      email: user.email ?? "",
       updated_at: nowIso,
     };
 
     if (parsed.data.username !== undefined) {
-      payload.username = parsed.data.username;
+      updateFields.username = parsed.data.username;
     }
 
     const isBannerMutation =
-      parsed.data.remove_banner === true || parsed.data.banner_url !== undefined;
+      parsed.data.remove_banner === true ||
+      parsed.data.banner_url !== undefined;
 
     if (parsed.data.remove_banner === true) {
-      payload.banner_url = null;
-      payload.banner_type = null;
+      updateFields.banner_url = null;
+      updateFields.banner_type = null;
     } else if (parsed.data.banner_url !== undefined) {
       if (parsed.data.banner_url !== null) {
         const expectedPrefix = `/storage/v1/object/public/${PROFILE_BANNERS_BUCKET}/${user.id}/`;
         if (!parsed.data.banner_url.includes(expectedPrefix)) {
           return NextResponse.json(
-            { error: "La ruta del banner no corresponde al usuario autenticado." },
+            {
+              error:
+                "La ruta del banner no corresponde al usuario autenticado.",
+            },
             { status: 400 },
           );
         }
       }
-      payload.banner_url = parsed.data.banner_url;
-      payload.banner_type =
+      updateFields.banner_url = parsed.data.banner_url;
+      updateFields.banner_type =
         parsed.data.banner_url === null
           ? null
           : (parsed.data.banner_type ?? "image");
     }
 
-    const { data: profile, error: updateError } = await adminClient
+    // Step 1: Try safe UPDATE first so we never send null username into an INSERT/UPSERT candidate row.
+    const { data: updatedProfile, error: updateError } = await adminClient
       .from("profiles")
-      .upsert(payload, { onConflict: "id" })
-      .select("*")
-      .single();
+      .update(updateFields)
+      .eq("id", user.id)
+      .select(PROFILE_SELECT_COLUMNS)
+      .maybeSingle();
 
     if (updateError) {
-      console.error("[account:profile] upsert error:", updateError);
+      console.error("[account:profile] update error:", updateError);
       return NextResponse.json(
         { error: updateError.message },
         { status: 500 },
       );
+    }
+
+    let profile = updatedProfile;
+
+    // Step 2: Only if the user did not have a row yet, INSERT with a guaranteed non-null username.
+    if (!profile) {
+      const fallbackUsername =
+        parsed.data.username ||
+        existingProfile?.username?.trim() ||
+        (typeof user.user_metadata?.username === "string"
+          ? user.user_metadata.username.trim()
+          : "") ||
+        user.email?.split("@")[0]?.trim() ||
+        "Aficionado";
+
+      const { data: insertedProfile, error: insertError } = await adminClient
+        .from("profiles")
+        .insert({
+          id: user.id,
+          email: user.email ?? "",
+          username: fallbackUsername,
+          banner_url: updateFields.banner_url ?? null,
+          banner_type: updateFields.banner_type ?? null,
+          updated_at: nowIso,
+        })
+        .select(PROFILE_SELECT_COLUMNS)
+        .single();
+
+      if (insertError) {
+        console.error("[account:profile] insert error:", insertError);
+        return NextResponse.json(
+          { error: insertError.message },
+          { status: 500 },
+        );
+      }
+
+      profile = insertedProfile;
     }
 
     if (parsed.data.username !== undefined) {
@@ -183,7 +230,7 @@ export async function PATCH(request: Request) {
     if (
       isBannerMutation &&
       previousBannerUrl &&
-      previousBannerUrl !== payload.banner_url
+      previousBannerUrl !== updateFields.banner_url
     ) {
       const oldPath = extractBannerObjectPath(previousBannerUrl);
       if (oldPath && oldPath.startsWith(`${user.id}/`)) {

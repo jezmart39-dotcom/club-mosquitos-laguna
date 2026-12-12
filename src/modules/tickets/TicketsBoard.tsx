@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -19,6 +19,7 @@ import { OfficialDigitalTicket } from "./OfficialDigitalTicket";
 
 interface TicketsBoardProps {
   upcomingMatches: Match[];
+  initialHasActiveSubscription?: boolean;
 }
 
 function formatCardDateTime(iso: string): string {
@@ -42,12 +43,23 @@ function formatCardDateTime(iso: string): string {
   }
 }
 
-export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
+export function TicketsBoard({
+  upcomingMatches,
+  initialHasActiveSubscription = false,
+}: TicketsBoardProps) {
   const router = useRouter();
   const { user, profile, subscription } = useAccount();
+  const [isMounted, setIsMounted] = useState(false);
   const [selectedMatchId, setSelectedMatchId] = useState<string>(
     upcomingMatches[0]?.id ?? "",
   );
+
+  useEffect(() => {
+    const frameId = window.requestAnimationFrame(() => {
+      setIsMounted(true);
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, []);
   const [claimedTicketsByMatch, setClaimedTicketsByMatch] = useState<
     Record<string, Ticket>
   >({});
@@ -82,9 +94,12 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
     upcomingMatches[0] ??
     null;
 
-  const hasActiveSubscription = Boolean(
+  const clientHasActiveSubscription = Boolean(
     subscription && subscription.status === "active",
   );
+  const effectiveHasActiveSubscription = isMounted
+    ? clientHasActiveSubscription
+    : initialHasActiveSubscription;
 
   const selectedIndex = Math.max(
     0,
@@ -111,7 +126,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
     setSelectedMatchId(match.id);
     setTicketFeedback(null);
 
-    if (hasActiveSubscription && user) {
+    if (effectiveHasActiveSubscription && user) {
       setClaimingMatchId(match.id);
       try {
         const response = await fetch("/api/tickets/claim", {
@@ -219,7 +234,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
             Boletos del Partido
           </h2>
           <p className="mt-1 text-sm text-[#A3B8AC]">
-            {hasActiveSubscription
+            {effectiveHasActiveSubscription
               ? "Como abonado activo tienes 1 boleto gratuito por partido con descarga inmediata."
               : "Selecciona el partido, completa tus datos y descarga tu boleto digital oficial con QR."}
           </p>
@@ -268,7 +283,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-full border border-[#1E5631]/65 bg-[#07130C] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-[#4ADE80] uppercase">
-                    {hasActiveSubscription ? "GRATIS ABONADO" : "$5 MXN"}
+                    {effectiveHasActiveSubscription ? "GRATIS ABONADO" : "$5 MXN"}
                   </span>
                   <span className="text-[11px] font-medium text-[#A3B8AC]">
                     LOCAL
@@ -303,7 +318,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
                 <span>
                   {isClaimingThis
                     ? "Emitiendo boleto..."
-                    : hasActiveSubscription
+                    : effectiveHasActiveSubscription
                       ? "Reclamar Boleto"
                       : "Comprar Boleto"}
                 </span>
@@ -359,7 +374,7 @@ export function TicketsBoard({ upcomingMatches }: TicketsBoardProps) {
               isSubscriberTicket={
                 activeClaimedTicket
                   ? activeClaimedTicket.ticket_type === "subscriber_free"
-                  : hasActiveSubscription
+                  : effectiveHasActiveSubscription
               }
               buyerName={activeClaimedTicket?.buyer_name ?? null}
               showDownloadButtons={false}
