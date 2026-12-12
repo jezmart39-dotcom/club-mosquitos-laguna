@@ -15,7 +15,6 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { ClubCrest } from "@/components/ui/ClubCrest";
 import { cn } from "@/lib/utils";
 
 export type AdminToast = {
@@ -59,7 +58,12 @@ export function AdminShell({
     <div className="flex h-full flex-col justify-between bg-[#07130C] p-5">
       <div>
         <div className="flex items-center gap-3 border-b border-[#1E5631]/40 pb-5">
-          <ClubCrest size="sm" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/escudo-mosquitos.png"
+            alt="Club Mosquitos Laguna"
+            className="h-9 w-9 shrink-0 object-contain"
+          />
           <div>
             <p className="text-sm font-extrabold tracking-wide text-white">
               Mosquitos

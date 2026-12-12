@@ -11,7 +11,6 @@ import {
 import { toJpeg, toPng } from "html-to-image";
 import { Download } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { ClubCrest } from "@/components/ui/ClubCrest";
 
 export function formatTicketParts(iso: string): { date: string; time: string } {
   try {
@@ -176,7 +175,14 @@ export function OfficialDigitalTicket({
             <div className="flex flex-1 flex-col justify-between p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <ClubCrest size="sm" />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/escudo-mosquitos.png"
+                    alt="Club Mosquitos Laguna"
+                    loading="eager"
+                    decoding="sync"
+                    className="h-7 w-7 shrink-0 object-contain"
+                  />
                   <span className="text-[11px] font-extrabold tracking-[0.12em] text-white uppercase">
                     CLUB MOSQUITOS LAGUNA
                   </span>
