@@ -4,13 +4,37 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminEmail } from "@/lib/supabase/is-admin";
 import { createClient } from "@/lib/supabase/server";
 
-const updateProfileSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(2, "El nombre de usuario debe tener al menos 2 caracteres.")
-    .max(50, "El nombre de usuario no puede superar los 50 caracteres."),
-});
+const PROFILE_BANNERS_BUCKET = "profile-banners";
+
+const updateProfileSchema = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .min(2, "El nombre de usuario debe tener al menos 2 caracteres.")
+      .max(50, "El nombre de usuario no puede superar los 50 caracteres.")
+      .optional(),
+    banner_url: z.string().url("URL de banner inválida.").nullable().optional(),
+    banner_type: z.enum(["image", "gif", "video"]).nullable().optional(),
+    remove_banner: z.boolean().optional(),
+  })
+  .refine(
+    (val) =>
+      val.username !== undefined ||
+      val.banner_url !== undefined ||
+      val.remove_banner === true,
+    { message: "No se enviaron cambios válidos para actualizar." },
+  );
+
+function extractBannerObjectPath(publicUrl: string | null | undefined): string | null {
+  if (!publicUrl) return null;
+  const cleanUrl = publicUrl.split("?")[0];
+  const marker = `/storage/v1/object/public/${PROFILE_BANNERS_BUCKET}/`;
+  const idx = cleanUrl.indexOf(marker);
+  if (idx === -1) return null;
+  const objectPath = decodeURIComponent(cleanUrl.slice(idx + marker.length));
+  return objectPath || null;
+}
 
 export async function GET() {
   try {
@@ -88,17 +112,57 @@ export async function PATCH(request: Request) {
     const adminClient = createAdminClient();
     const nowIso = new Date().toISOString();
 
+    const { data: existingProfile } = await adminClient
+      .from("profiles")
+      .select("banner_url")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const previousBannerUrl = existingProfile?.banner_url ?? null;
+
+    const payload: {
+      id: string;
+      email: string;
+      updated_at: string;
+      username?: string;
+      banner_url?: string | null;
+      banner_type?: "image" | "gif" | "video" | null;
+    } = {
+      id: user.id,
+      email: user.email ?? "",
+      updated_at: nowIso,
+    };
+
+    if (parsed.data.username !== undefined) {
+      payload.username = parsed.data.username;
+    }
+
+    const isBannerMutation =
+      parsed.data.remove_banner === true || parsed.data.banner_url !== undefined;
+
+    if (parsed.data.remove_banner === true) {
+      payload.banner_url = null;
+      payload.banner_type = null;
+    } else if (parsed.data.banner_url !== undefined) {
+      if (parsed.data.banner_url !== null) {
+        const expectedPrefix = `/storage/v1/object/public/${PROFILE_BANNERS_BUCKET}/${user.id}/`;
+        if (!parsed.data.banner_url.includes(expectedPrefix)) {
+          return NextResponse.json(
+            { error: "La ruta del banner no corresponde al usuario autenticado." },
+            { status: 400 },
+          );
+        }
+      }
+      payload.banner_url = parsed.data.banner_url;
+      payload.banner_type =
+        parsed.data.banner_url === null
+          ? null
+          : (parsed.data.banner_type ?? "image");
+    }
+
     const { data: profile, error: updateError } = await adminClient
       .from("profiles")
-      .upsert(
-        {
-          id: user.id,
-          email: user.email ?? "",
-          username: parsed.data.username,
-          updated_at: nowIso,
-        },
-        { onConflict: "id" },
-      )
+      .upsert(payload, { onConflict: "id" })
       .select("*")
       .single();
 
@@ -110,9 +174,30 @@ export async function PATCH(request: Request) {
       );
     }
 
-    await supabase.auth.updateUser({
-      data: { username: parsed.data.username },
-    });
+    if (parsed.data.username !== undefined) {
+      await supabase.auth.updateUser({
+        data: { username: parsed.data.username },
+      });
+    }
+
+    if (
+      isBannerMutation &&
+      previousBannerUrl &&
+      previousBannerUrl !== payload.banner_url
+    ) {
+      const oldPath = extractBannerObjectPath(previousBannerUrl);
+      if (oldPath && oldPath.startsWith(`${user.id}/`)) {
+        const { error: removeError } = await adminClient.storage
+          .from(PROFILE_BANNERS_BUCKET)
+          .remove([oldPath]);
+        if (removeError) {
+          console.error(
+            "[account:profile] remove previous banner error:",
+            removeError,
+          );
+        }
+      }
+    }
 
     return NextResponse.json({ profile });
   } catch (error) {

@@ -11,16 +11,18 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  ImagePlus,
   LogOut,
   ShieldAlert,
   Trash2,
   User,
+  X,
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { PrivacyModal } from "@/components/ui/PrivacyModal";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import type { SubscriptionPlan } from "@/types/database";
+import type { ProfileBannerType, SubscriptionPlan } from "@/types/database";
 import { useAccount } from "./AccountProvider";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
@@ -29,6 +31,19 @@ const ALLOWED_AVATAR_TYPES = new Set([
   "image/png",
   "image/webp",
 ]);
+
+const MAX_BANNER_BYTES = 10 * 1024 * 1024;
+const ALLOWED_BANNER_MIME_TYPES: Record<
+  string,
+  { ext: string; bannerType: ProfileBannerType }
+> = {
+  "image/jpeg": { ext: "jpg", bannerType: "image" },
+  "image/png": { ext: "png", bannerType: "image" },
+  "image/webp": { ext: "webp", bannerType: "image" },
+  "image/gif": { ext: "gif", bannerType: "gif" },
+  "video/mp4": { ext: "mp4", bannerType: "video" },
+  "video/webm": { ext: "webm", bannerType: "video" },
+};
 
 const PLAN_LABELS: Record<SubscriptionPlan, string> = {
   gold: "Abono Gold",
@@ -65,6 +80,7 @@ export function AccountModal() {
   const passwordInputId = useId();
   const signupUsernameId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
 
   const [authTab, setAuthTab] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -214,6 +230,129 @@ export function AccountModal() {
       setStatusMessage({
         type: "error",
         text: "Error de red al subir la fotografía.",
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleBannerChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !user) return;
+
+    setStatusMessage(null);
+
+    const mediaMeta = ALLOWED_BANNER_MIME_TYPES[file.type];
+    if (!mediaMeta) {
+      setStatusMessage({
+        type: "error",
+        text: "Formato no válido. Usa JPG, PNG, WebP, GIF, MP4 o WebM.",
+      });
+      return;
+    }
+
+    if (file.size > MAX_BANNER_BYTES) {
+      setStatusMessage({
+        type: "error",
+        text: "El banner excede el máximo de 10 MB permitido.",
+      });
+      return;
+    }
+
+    setBusyAction("banner");
+    try {
+      const supabase = createClient();
+      const objectPath = `${user.id}/banner-${Date.now()}.${mediaMeta.ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("profile-banners")
+        .upload(objectPath, file, {
+          contentType: file.type,
+          upsert: true,
+        });
+
+      if (uploadError) {
+        setStatusMessage({
+          type: "error",
+          text: uploadError.message || "No se pudo subir el banner al almacenamiento.",
+        });
+        return;
+      }
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("profile-banners").getPublicUrl(objectPath);
+
+      const bannerUrl = `${publicUrl}?t=${Date.now()}`;
+
+      const response = await fetch("/api/account/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          banner_url: bannerUrl,
+          banner_type: mediaMeta.bannerType,
+        }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        setStatusMessage({
+          type: "error",
+          text: data.error ?? "No se pudo guardar el banner de perfil.",
+        });
+        return;
+      }
+
+      setAccountState({ profile: data.profile });
+      await refreshAccount();
+      router.refresh();
+      setStatusMessage({
+        type: "success",
+        text: "Banner de perfil actualizado.",
+      });
+    } catch {
+      setStatusMessage({
+        type: "error",
+        text: "Error de red al subir tu banner.",
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRemoveBanner = async () => {
+    setStatusMessage(null);
+    setBusyAction("banner");
+    try {
+      const response = await fetch("/api/account/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ remove_banner: true }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        setStatusMessage({
+          type: "error",
+          text: data.error ?? "No se pudo quitar el banner de perfil.",
+        });
+        return;
+      }
+
+      setAccountState({ profile: data.profile });
+      await refreshAccount();
+      router.refresh();
+      setStatusMessage({
+        type: "success",
+        text: "Banner de perfil restablecido.",
+      });
+    } catch {
+      setStatusMessage({
+        type: "error",
+        text: "Error de red al quitar tu banner.",
       });
     } finally {
       setBusyAction(null);
@@ -574,42 +713,117 @@ export function AccountModal() {
                 EDITAR PERFIL
               </p>
 
-              <div className="mt-3 flex flex-wrap items-center gap-4 rounded-2xl border border-[#1E5631]/45 bg-[#07130C]/85 p-4">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#1E5631]/80 bg-[#0C1D14]">
-                  {profile?.avatar_url ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={profile.avatar_url}
-                      alt="Foto de perfil"
-                      className="h-full w-full object-cover"
+              <div className="relative mt-3 overflow-hidden rounded-2xl border border-[#1E5631]/45 bg-[#07130C]/85 p-4">
+                {profile?.banner_url && (
+                  <>
+                    {profile.banner_type === "video" ||
+                    /\.(mp4|webm)(\?|$)/i.test(profile.banner_url) ? (
+                      <video
+                        src={profile.banner_url}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                      />
+                    ) : (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={profile.banner_url}
+                        alt="Banner de perfil"
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                      />
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#040B07]/85 via-[#040B07]/55 to-[#040B07]/35"
                     />
-                  ) : (
-                    <User className="h-7 w-7 text-[#A3B8AC]" aria-hidden="true" />
-                  )}
-                </div>
+                  </>
+                )}
 
-                <div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleAvatarChange}
-                    className="sr-only"
-                  />
-                  <button
-                    type="button"
-                    disabled={busyAction === "avatar"}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 rounded-full border border-[#1E5631]/70 bg-[#0C1D14] px-4 py-2 text-xs font-bold text-white transition hover:border-[#4ADE80]/60 disabled:opacity-60"
-                  >
-                    <Camera className="h-3.5 w-3.5 text-[#4ADE80]" aria-hidden="true" />
-                    <span>
-                      {busyAction === "avatar" ? "Subiendo..." : "Cambiar foto"}
-                    </span>
-                  </button>
-                  <p className="mt-1.5 text-[11px] text-[#A3B8AC]">
-                    Máximo 5 MB (JPG/PNG/WebP)
-                  </p>
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#1E5631]/80 bg-[#0C1D14]/90">
+                      {profile?.avatar_url ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={profile.avatar_url}
+                          alt="Foto de perfil"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <User
+                          className="h-7 w-7 text-[#A3B8AC]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+
+                    <div>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleAvatarChange}
+                        className="sr-only"
+                      />
+                      <button
+                        type="button"
+                        disabled={busyAction === "avatar" || busyAction === "banner"}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center gap-2 rounded-full border border-[#1E5631]/70 bg-[#0C1D14]/90 px-4 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:border-[#4ADE80]/60 disabled:opacity-60"
+                      >
+                        <Camera
+                          className="h-3.5 w-3.5 text-[#4ADE80]"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {busyAction === "avatar"
+                            ? "Subiendo..."
+                            : "Cambiar foto"}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={bannerInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                      onChange={handleBannerChange}
+                      className="sr-only"
+                    />
+                    <button
+                      type="button"
+                      disabled={busyAction === "banner" || busyAction === "avatar"}
+                      onClick={() => bannerInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#1E5631]/70 bg-[#0C1D14]/90 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:border-[#4ADE80]/60 disabled:opacity-60"
+                    >
+                      <ImagePlus
+                        className="h-3.5 w-3.5 text-[#4ADE80]"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {busyAction === "banner"
+                          ? "Subiendo banner..."
+                          : "Cambiar banner"}
+                      </span>
+                    </button>
+
+                    {profile?.banner_url && (
+                      <button
+                        type="button"
+                        disabled={busyAction === "banner"}
+                        onClick={handleRemoveBanner}
+                        aria-label="Quitar banner"
+                        className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#040B07]/80 px-3 py-2 text-xs font-semibold text-[#A3B8AC] backdrop-blur-sm transition hover:border-rose-400/50 hover:text-white disabled:opacity-50"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Quitar</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 

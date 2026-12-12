@@ -18,11 +18,15 @@ export type SubscriptionStatus = "active" | "canceled" | "past_due";
 
 export type TicketType = "paid" | "subscriber_free";
 
+export type ProfileBannerType = "image" | "gif" | "video";
+
 export interface Profile {
   id: string;
   email: string;
   username: string | null;
   avatar_url: string | null;
+  banner_url: string | null;
+  banner_type: ProfileBannerType | null;
   created_at: string;
   updated_at: string;
 }
@@ -114,6 +118,8 @@ export interface Database {
           email: string;
           username?: string | null;
           avatar_url?: string | null;
+          banner_url?: string | null;
+          banner_type?: ProfileBannerType | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -122,6 +128,8 @@ export interface Database {
           email?: string;
           username?: string | null;
           avatar_url?: string | null;
+          banner_url?: string | null;
+          banner_type?: ProfileBannerType | null;
           created_at?: string;
           updated_at?: string;
         };
