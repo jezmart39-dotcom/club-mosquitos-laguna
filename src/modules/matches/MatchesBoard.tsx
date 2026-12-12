@@ -461,8 +461,8 @@ export function MatchesBoard({
               <h3 className="text-base font-bold text-white transition-colors group-hover:text-[#4ADE80]">
                 Partidos Anteriores
               </h3>
-              <span className="rounded-full border border-[#1E5631]/60 bg-[#07130C] px-2.5 py-1 text-[10px] font-semibold tracking-wider text-[#4ADE80] uppercase transition group-hover:border-[#4ADE80]/60">
-                {isHistoryOpen ? "Cerrar" : "Clic = Pop-up"}
+              <span className="rounded-full border border-[#1E5631]/60 bg-[#07130C] px-2.5 py-1 text-[10px] font-semibold tracking-wide text-[#4ADE80] transition group-hover:border-[#4ADE80]/60">
+                {isHistoryOpen ? "Cerrar" : "Ver Más"}
               </span>
             </button>
 
