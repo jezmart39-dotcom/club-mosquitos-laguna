@@ -8,11 +8,13 @@ import {
   ArrowRight,
   BadgeCheck,
   Camera,
+  ChevronDown,
   ChevronRight,
   Eye,
   EyeOff,
   ImagePlus,
   LogOut,
+  Pencil,
   ShieldAlert,
   Trash2,
   User,
@@ -96,7 +98,10 @@ export function AccountModal() {
   } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [isEditMediaOpen, setIsEditMediaOpen] = useState(false);
 
+  const isMediaTrayOpen =
+    isEditMediaOpen || busyAction === "avatar" || busyAction === "banner";
   const username = usernameDraft ?? profile?.username ?? "";
 
   const handleCloseModal = () => {
@@ -104,6 +109,7 @@ export function AccountModal() {
     setConfirmDelete(false);
     setShowPassword(false);
     setUsernameDraft(null);
+    setIsEditMediaOpen(false);
     closeAccountModal();
   };
 
@@ -714,6 +720,22 @@ export function AccountModal() {
               </p>
 
               <div className="mt-3 overflow-hidden rounded-2xl border border-emerald-500/15 bg-[#07130D]">
+                {/* File inputs mounted outside AnimatePresence so refs and onChange never unmount */}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleAvatarChange}
+                  className="sr-only"
+                />
+                <input
+                  ref={bannerInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                  onChange={handleBannerChange}
+                  className="sr-only"
+                />
+
                 {/* ZONA SUPERIOR — Banner 100% despejado sin botones encima */}
                 <div className="relative h-28 w-full overflow-hidden rounded-t-2xl bg-[radial-gradient(ellipse_80%_75%_at_70%_25%,rgba(0,168,79,0.28),rgba(12,29,20,0.92)_60%,#07130D_100%)] sm:h-36">
                   {profile?.banner_url && (
@@ -744,93 +766,116 @@ export function AccountModal() {
                   )}
                 </div>
 
-                {/* ZONA INFERIOR — Avatar + botones limpios debajo del banner */}
-                <div className="px-4 pt-3 pb-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="relative z-10 -mt-10 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#1E5631]/80 bg-[#0C1D14] ring-4 ring-[#07130D] sm:-mt-12 sm:h-20 sm:w-20">
-                      {profile?.avatar_url ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={profile.avatar_url}
-                          alt="Foto de perfil"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <User
-                          className="h-7 w-7 text-[#A3B8AC]"
-                          aria-hidden="true"
-                        />
+                {/* FILA INFERIOR INMEDIATA — Avatar a la izquierda + pestaña colapsable a la derecha */}
+                <div className="flex items-center justify-between gap-3 px-4 pt-2 pb-3">
+                  <div className="relative z-10 -mt-10 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#1E5631]/80 bg-[#0C1D14] ring-4 ring-[#07130D] sm:-mt-12 sm:h-20 sm:w-20">
+                    {profile?.avatar_url ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={profile.avatar_url}
+                        alt="Foto de perfil"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <User
+                        className="h-7 w-7 text-[#A3B8AC]"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-expanded={isMediaTrayOpen}
+                    disabled={busyAction === "avatar" || busyAction === "banner"}
+                    onClick={() => setIsEditMediaOpen((prev) => !prev)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition",
+                      isMediaTrayOpen
+                        ? "border-[#4ADE80]/50 bg-[#0F2418] text-white"
+                        : "border-[#1E5631]/65 bg-[#0C1D14] text-[#A3B8AC] hover:border-[#4ADE80]/50 hover:text-white",
+                    )}
+                  >
+                    <Pencil
+                      className="h-3.5 w-3.5 text-[#4ADE80]"
+                      aria-hidden="true"
+                    />
+                    <span>Personalizar</span>
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 text-[#4ADE80] transition-transform duration-200",
+                        isMediaTrayOpen && "rotate-180",
                       )}
-                    </div>
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={handleAvatarChange}
-                        className="sr-only"
-                      />
-                      <button
-                        type="button"
-                        disabled={
-                          busyAction === "avatar" || busyAction === "banner"
-                        }
-                        onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#1E5631]/70 bg-[#0C1D14] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#4ADE80]/60 disabled:opacity-60 sm:text-sm"
-                      >
-                        <Camera
-                          className="h-3.5 w-3.5 text-[#4ADE80]"
-                          aria-hidden="true"
-                        />
-                        <span>
-                          {busyAction === "avatar"
-                            ? "Subiendo..."
-                            : "Cambiar foto"}
-                        </span>
-                      </button>
-
-                      <input
-                        ref={bannerInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
-                        onChange={handleBannerChange}
-                        className="sr-only"
-                      />
-                      <button
-                        type="button"
-                        disabled={
-                          busyAction === "banner" || busyAction === "avatar"
-                        }
-                        onClick={() => bannerInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#1E5631]/70 bg-[#0C1D14] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#4ADE80]/60 disabled:opacity-60 sm:text-sm"
-                      >
-                        <ImagePlus
-                          className="h-3.5 w-3.5 text-[#4ADE80]"
-                          aria-hidden="true"
-                        />
-                        <span>
-                          {busyAction === "banner"
-                            ? "Subiendo..."
-                            : "Cambiar banner"}
-                        </span>
-                      </button>
-
-                      {profile?.banner_url && (
+                {/* BANDEJA DESPLEGABLE — Botones de avatar y banner ocultos por defecto */}
+                <AnimatePresence initial={false}>
+                  {isMediaTrayOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.22, ease: "easeOut" }}
+                      className="overflow-hidden border-t border-emerald-500/10"
+                    >
+                      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
                         <button
                           type="button"
-                          disabled={busyAction === "banner"}
-                          onClick={handleRemoveBanner}
-                          aria-label="Quitar banner"
-                          className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#040B07]/85 px-3 py-1.5 text-xs font-semibold text-[#A3B8AC] transition hover:border-rose-400/50 hover:text-white disabled:opacity-50 sm:text-sm"
+                          disabled={
+                            busyAction === "avatar" || busyAction === "banner"
+                          }
+                          onClick={() => fileInputRef.current?.click()}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#1E5631]/70 bg-[#0C1D14] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#4ADE80]/60 disabled:opacity-60 sm:text-sm"
                         >
-                          <X className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Quitar</span>
+                          <Camera
+                            className="h-3.5 w-3.5 text-[#4ADE80]"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {busyAction === "avatar"
+                              ? "Subiendo..."
+                              : "Cambiar foto"}
+                          </span>
                         </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
+
+                        <button
+                          type="button"
+                          disabled={
+                            busyAction === "banner" || busyAction === "avatar"
+                          }
+                          onClick={() => bannerInputRef.current?.click()}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#1E5631]/70 bg-[#0C1D14] px-3 py-1.5 text-xs font-bold text-white transition hover:border-[#4ADE80]/60 disabled:opacity-60 sm:text-sm"
+                        >
+                          <ImagePlus
+                            className="h-3.5 w-3.5 text-[#4ADE80]"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {busyAction === "banner"
+                              ? "Subiendo..."
+                              : "Cambiar banner"}
+                          </span>
+                        </button>
+
+                        {profile?.banner_url && (
+                          <button
+                            type="button"
+                            disabled={busyAction === "banner"}
+                            onClick={handleRemoveBanner}
+                            aria-label="Quitar banner"
+                            className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#040B07]/85 px-3 py-1.5 text-xs font-semibold text-[#A3B8AC] transition hover:border-rose-400/50 hover:text-white disabled:opacity-50 sm:text-sm"
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Quitar</span>
+                          </button>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               <form onSubmit={handleSaveUsername} className="mt-4">
